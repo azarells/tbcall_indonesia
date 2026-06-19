@@ -1,0 +1,700 @@
+{% extends "base.html" %}
+{% block title %}Dashboard Admin – TB Call Center{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+.admin-page { background:var(--gray-50); min-height:calc(100vh - 70px); }
+.admin-layout { display:grid; grid-template-columns:240px 1fr; min-height:calc(100vh - 70px); }
+
+/* Sidebar */
+.admin-sidebar {
+  background:linear-gradient(180deg,var(--teal-900),var(--blue-700));
+  padding:1.75rem 1.25rem; position:sticky; top:70px; height:calc(100vh - 70px); overflow-y:auto;
+}
+.admin-sidebar-header { margin-bottom:2rem; padding-bottom:1.25rem; border-bottom:1px solid rgba(255,255,255,0.1); }
+.admin-sidebar-header h3 { color:var(--white); font-size:0.95rem; font-weight:800; }
+.admin-sidebar-header p  { color:rgba(255,255,255,0.55); font-size:0.75rem; margin-top:0.2rem; }
+.admin-nav { display:flex; flex-direction:column; gap:0.2rem; }
+.admin-nav a {
+  display:flex; align-items:center; gap:0.75rem;
+  color:rgba(255,255,255,0.7); text-decoration:none; padding:0.7rem 0.875rem;
+  border-radius:10px; font-size:0.85rem; font-weight:500; transition:all 0.2s;
+}
+.admin-nav a:hover, .admin-nav a.active { background:rgba(255,255,255,0.12); color:var(--white); }
+.admin-nav a i { width:16px; text-align:center; }
+.nav-section { color:rgba(255,255,255,0.4); font-size:0.7rem; text-transform:uppercase; letter-spacing:0.8px; padding:0.5rem 0.875rem; margin-top:0.5rem; font-weight:700; }
+
+/* Main */
+.admin-main { padding:2rem 2.5rem; }
+.admin-header { margin-bottom:2rem; display:flex; justify-content:space-between; align-items:flex-end; gap:1rem; }
+.admin-header h1 { font-family:'Playfair Display',serif; font-size:1.75rem; color:var(--teal-900); }
+.admin-header p { color:var(--gray-600); font-size:0.87rem; margin-top:0.2rem; }
+.admin-header-right { display:flex; gap:0.75rem; }
+.admin-btn {
+  padding:0.6rem 1.25rem; background:var(--teal-700); color:var(--white);
+  border:none; border-radius:8px; font-size:0.85rem; font-weight:700;
+  font-family:inherit; cursor:pointer; display:flex; align-items:center; gap:0.4rem;
+  text-decoration:none; transition:all 0.2s;
+}
+.admin-btn:hover { background:var(--teal-800); transform:translateY(-1px); }
+
+/* KPI */
+.admin-kpi { display:grid; grid-template-columns:repeat(5,1fr); gap:1.25rem; margin-bottom:2rem; }
+.admin-kpi-card {
+  background:var(--white); border-radius:var(--radius); padding:1.25rem;
+  box-shadow:var(--shadow-sm); text-align:center; border-top:4px solid var(--teal-500);
+}
+.admin-kpi-card:nth-child(2) { border-color:var(--blue-400); }
+.admin-kpi-card:nth-child(3) { border-color:#E65100; }
+.admin-kpi-card:nth-child(4) { border-color:#2E7D32; }
+.admin-kpi-card:nth-child(5) { border-color:#C62828; }
+.admin-kpi-card .kpi-big { font-size:2.2rem; font-weight:800; color:var(--teal-900); }
+.admin-kpi-card .kpi-sm  { font-size:0.78rem; color:var(--gray-600); margin-top:0.2rem; }
+
+/* Section Card */
+.section-card { background:var(--white); border-radius:var(--radius); padding:1.75rem; box-shadow:var(--shadow-sm); margin-bottom:2rem; }
+.section-card-title { font-size:1rem; font-weight:700; color:var(--teal-900); margin-bottom:0.25rem; }
+.section-card-sub   { font-size:0.8rem; color:var(--gray-600); margin-bottom:1.25rem; }
+.charts-2col { display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; margin-bottom:2rem; }
+.chart-h240  { height:240px; }
+
+/* Table controls */
+.table-bar { display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; gap:1rem; flex-wrap:wrap; }
+.search-inp {
+  padding:0.6rem 1rem; border:2px solid var(--gray-200); border-radius:8px;
+  font-size:0.88rem; font-family:inherit; width:260px; transition:all 0.2s;
+}
+.search-inp:focus { outline:none; border-color:var(--teal-400); }
+.filter-select {
+  padding:0.6rem 1rem; border:2px solid var(--gray-200); border-radius:8px;
+  font-size:0.88rem; font-family:inherit; background:var(--white);
+}
+
+/* Admin table */
+.admin-table { width:100%; border-collapse:collapse; font-size:0.83rem; }
+.admin-table thead tr { background:var(--teal-800); color:var(--white); }
+.admin-table th { padding:0.75rem 1rem; text-align:left; font-size:0.78rem; font-weight:700; letter-spacing:0.3px; }
+.admin-table tbody tr { border-bottom:1px solid var(--gray-100); transition:background 0.15s; }
+.admin-table tbody tr:hover { background:var(--teal-50); }
+.admin-table td { padding:0.75rem 1rem; vertical-align:middle; }
+.avatar-sm {
+  width:32px; height:32px; border-radius:50%; background:var(--teal-500);
+  display:inline-flex; align-items:center; justify-content:center;
+  color:var(--white); font-weight:800; font-size:0.82rem; margin-right:0.5rem; vertical-align:middle;
+}
+.action-btns { display:flex; gap:0.5rem; }
+.action-btn { padding:0.3rem 0.7rem; border-radius:6px; font-size:0.75rem; font-weight:700; border:none; cursor:pointer; font-family:inherit; transition:all 0.15s; }
+.btn-view   { background:var(--teal-100); color:var(--teal-800); }
+.btn-delete { background:#FFEBEE; color:#C62828; }
+.btn-view:hover   { background:var(--teal-200); }
+.btn-delete:hover { background:#FFCDD2; }
+.badge { display:inline-block; padding:0.2rem 0.7rem; border-radius:100px; font-size:0.72rem; font-weight:700; }
+.badge-tinggi { background:#FFEBEE; color:#C62828; }
+.badge-sedang { background:#FFF3E0; color:#E65100; }
+.badge-rendah { background:#E8F5E9; color:#2E7D32; }
+.badge-new    { background:var(--teal-100); color:var(--teal-800); }
+
+/* Modal */
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:9999; display:none; align-items:center; justify-content:center; padding:1rem; }
+.modal-overlay.open { display:flex; }
+.modal-box { background:var(--white); border-radius:var(--radius); padding:2rem; max-width:560px; width:100%; max-height:85vh; overflow-y:auto; box-shadow:var(--shadow-lg); }
+.modal-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem; }
+.modal-header h3 { font-family:'Playfair Display',serif; font-size:1.3rem; color:var(--teal-900); }
+.modal-close { background:none; border:none; font-size:1.25rem; cursor:pointer; color:var(--gray-600); line-height:1; }
+.biodata-grid { display:grid; grid-template-columns:1fr 1fr; gap:0.875rem; }
+.biodata-label { font-size:0.72rem; font-weight:700; color:var(--teal-700); text-transform:uppercase; letter-spacing:0.4px; }
+.biodata-val   { font-size:0.88rem; color:var(--gray-800); margin-top:0.15rem; }
+
+@media(max-width:1024px) {
+  .admin-layout { grid-template-columns:1fr; }
+  .admin-sidebar { position:static; height:auto; }
+  .admin-kpi { grid-template-columns:repeat(3,1fr); }
+  .charts-2col { grid-template-columns:1fr; }
+}
+@media(max-width:640px) { .admin-kpi { grid-template-columns:repeat(2,1fr); } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="admin-page">
+  <div class="admin-layout">
+
+    <aside class="admin-sidebar">
+      <div class="admin-sidebar-header">
+        <h3>🛡️ Admin Panel</h3>
+        <p>TB Call Center Jawa Tengah</p>
+      </div>
+      <nav class="admin-nav">
+        <div class="nav-section">Dashboard</div>
+        <a href="#overview" class="active"><i class="fas fa-tachometer-alt"></i> Overview</a>
+        <a href="#analitik"><i class="fas fa-chart-bar"></i> Analitik Sistem</a>
+        <div class="nav-section">Manajemen Data</div>
+        <a href="#list-pasien"><i class="fas fa-users"></i> List Pasien</a>
+        <a href="#verifikasi-nakes"><i class="fas fa-user-md"></i> Verifikasi Nakes</a>
+        <a href="#tambah-jadwal"><i class="fas fa-pills"></i> Jadwal Obat</a>
+        <a href="#riwayat-rujukan"><i class="fas fa-file-medical-alt"></i> Riwayat Rujukan</a>
+        <a href="#antrian-keluhan"><i class="fas fa-list-alt"></i> Antrian Keluhan</a>
+        <a href="#biodata"><i class="fas fa-id-card"></i> Biodata Pasien</a>
+        <div class="nav-section">Sistem</div>
+        <a href="{{ url_for('logout') }}" style="color:#EF9A9A"><i class="fas fa-sign-out-alt"></i> Keluar</a>
+      </nav>
+    </aside>
+
+    <main class="admin-main">
+
+      <div class="admin-header" id="overview">
+        <div>
+          <h1>Dashboard Administrator</h1>
+          <p>Manajemen data pasien TBC & monitoring sistem TB Call Center – {{ now.strftime('%d %B %Y') if now else '2024' }}</p>
+        </div>
+        <div class="admin-header-right">
+          <a href="#" class="admin-btn"><i class="fas fa-download"></i> Export CSV</a>
+          <a href="#" class="admin-btn" style="background:var(--blue-400)"><i class="fas fa-print"></i> Cetak Laporan</a>
+        </div>
+      </div>
+
+      <div class="admin-kpi">
+        <div class="admin-kpi-card">
+          <div class="kpi-big">{{ stats.total_pasien }}</div>
+          <div class="kpi-sm">Total Pasien</div>
+        </div>
+        <div class="admin-kpi-card">
+          <div class="kpi-big">{{ stats.total_nakes }}</div>
+          <div class="kpi-sm">Tenaga Kesehatan</div>
+        </div>
+        <div class="admin-kpi-card">
+          <div class="kpi-big" style="color:{% if stats.nakes_pending > 0 %}#E65100{% else %}var(--teal-700){% endif %}">{{ stats.nakes_pending }}</div>
+          <div class="kpi-sm">Nakes Pending</div>
+        </div>
+        <div class="admin-kpi-card">
+          <div class="kpi-big" style="color:#007BBD">{{ stats.total_rujukan|default(all_referrals|length) }}</div>
+          <div class="kpi-sm">Total Rujukan BPJS</div>
+        </div>
+        <div class="admin-kpi-card">
+          <div class="kpi-big" style="color:#2E7D32">{{ stats.rujukan_aktif|default(all_referrals|selectattr('status','equalto','Aktif')|list|length if all_referrals else 0) }}</div>
+          <div class="kpi-sm">Rujukan Aktif</div>
+        </div>
+      </div>
+
+      <div class="charts-2col" id="analitik">
+        <div class="section-card">
+          <div class="section-card-title">Distribusi Level Risiko Pasien</div>
+          <div class="section-card-sub">Berdasarkan hasil analisis XGBoost terbaru</div>
+          <div class="chart-h240"><canvas id="chartRisiko"></canvas></div>
+        </div>
+        <div class="section-card">
+          <div class="section-card-title">Pendaftaran Pasien per Bulan</div>
+          <div class="section-card-sub">Tren pertumbuhan user pasien 2024</div>
+          <div class="chart-h240"><canvas id="chartDaftar"></canvas></div>
+        </div>
+      </div>
+
+      <div class="section-card" id="verifikasi-nakes">
+        <div class="section-card-title">🩺 Verifikasi Tenaga Kesehatan</div>
+        <div class="section-card-sub">Tinjau dan verifikasi akun tenaga kesehatan yang mendaftar</div>
+        <div style="overflow-x:auto">
+        <table class="admin-table">
+          <thead><tr><th>#</th><th>Nama & Gelar</th><th>No. STR</th><th>Instansi</th><th>Email</th><th>Daftar</th><th>Status</th><th>Aksi</th></tr></thead>
+          <tbody>
+            {% for hw in nakes_list %}
+            <tr>
+              <td>{{ loop.index }}</td>
+              <td><strong>{{ hw.gelar }} {{ hw.nama }}</strong></td>
+              <td><code style="font-size:0.75rem">{{ hw.no_str }}</code></td>
+              <td>
+                <span style="font-size:0.78rem">
+                  {{ '🏛️' if hw.jenis_instansi == 'negeri' else '🏢' }} {{ hw.nama_instansi }}
+                </span>
+              </td>
+              <td>{{ hw.email }}</td>
+              <td>{{ hw.created_at.strftime('%d/%m/%Y') }}</td>
+              <td>
+                {% if hw.is_verified %}
+                <span class="badge" style="background:#E8F5E9;color:#2E7D32">✓ Terverifikasi</span>
+                {% else %}
+                <span class="badge" style="background:#FFF3E0;color:#E65100">⏳ Pending</span>
+                {% endif %}
+              </td>
+              <td>
+                <div class="action-btns">
+                  {% if not hw.is_verified %}
+                  <form method="POST" style="display:inline" action="{{ url_for('admin_dash') }}">
+                    <input type="hidden" name="action" value="verify_nakes">
+                    <input type="hidden" name="hw_id" value="{{ hw.id }}">
+                    <button type="submit" class="action-btn" style="background:#E8F5E9;color:#2E7D32"><i class="fas fa-check"></i> Verifikasi</button>
+                  </form>
+                  <form method="POST" style="display:inline" action="{{ url_for('admin_dash') }}">
+                    <input type="hidden" name="action" value="reject_nakes">
+                    <input type="hidden" name="hw_id" value="{{ hw.id }}">
+                    <button type="submit" class="action-btn btn-delete" onclick="return confirm('Tolak dan hapus akun ini?')"><i class="fas fa-times"></i> Tolak</button>
+                  </form>
+                  {% else %}
+                  <span style="font-size:0.78rem;color:var(--gray-600)">Sudah aktif</span>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="8" style="text-align:center;padding:2rem;color:var(--gray-600)">Belum ada tenaga kesehatan yang mendaftar</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        </div>
+      </div>
+
+      <div class="section-card" id="tambah-jadwal">
+        <div class="section-card-title">💊 Tambah Jadwal Obat Pasien</div>
+        <div class="section-card-sub">Admin dapat langsung menambahkan jadwal minum obat untuk pasien</div>
+        <form method="POST" action="{{ url_for('admin_dash') }}">
+          <input type="hidden" name="action" value="add_schedule">
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;margin-bottom:1rem">
+            <div style="display:flex;flex-direction:column;gap:0.35rem">
+              <label style="font-size:0.78rem;font-weight:700;color:var(--teal-700);text-transform:uppercase;letter-spacing:0.4px">Pilih Pasien</label>
+              <select name="patient_id" class="filter-select" style="width:100%" required>
+                <option value="">-- Pilih pasien --</option>
+                {% for p in patients %}
+                <option value="{{ p.id }}">{{ p.nama }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:0.35rem">
+              <label style="font-size:0.78rem;font-weight:700;color:var(--teal-700);text-transform:uppercase;letter-spacing:0.4px">Nama Obat</label>
+              <input type="text" name="nama_obat" class="search-inp" style="width:100%" placeholder="Rifampisin / Isoniazid..." required>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:0.35rem">
+              <label style="font-size:0.78rem;font-weight:700;color:var(--teal-700);text-transform:uppercase;letter-spacing:0.4px">Dosis</label>
+              <input type="text" name="dosis" class="search-inp" style="width:100%" placeholder="1 tablet / 150mg" required>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:0.35rem">
+              <label style="font-size:0.78rem;font-weight:700;color:var(--teal-700);text-transform:uppercase;letter-spacing:0.4px">Waktu Minum</label>
+              <select name="waktu_minum" class="filter-select" style="width:100%" required>
+                <option value="">-- Waktu --</option>
+                <option value="Pagi">🌅 Pagi</option>
+                <option value="Siang">☀️ Siang</option>
+                <option value="Sore">🌤️ Sore</option>
+                <option value="Malam">🌙 Malam</option>
+                <option value="Sebelum Tidur">😴 Sebelum Tidur</option>
+              </select>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:0.35rem">
+              <label style="font-size:0.78rem;font-weight:700;color:var(--teal-700);text-transform:uppercase;letter-spacing:0.4px">Tgl Mulai</label>
+              <input type="date" name="tanggal_mulai" class="search-inp" style="width:100%" required>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:0.35rem">
+              <label style="font-size:0.78rem;font-weight:700;color:var(--teal-700);text-transform:uppercase;letter-spacing:0.4px">Tgl Selesai (opsional)</label>
+              <input type="date" name="tanggal_selesai" class="search-inp" style="width:100%">
+            </div>
+            <div style="display:flex;flex-direction:column;gap:0.35rem;grid-column:1/-1">
+              <label style="font-size:0.78rem;font-weight:700;color:var(--teal-700);text-transform:uppercase;letter-spacing:0.4px">Catatan untuk Pasien</label>
+              <input type="text" name="catatan" class="search-inp" style="width:100%" placeholder="Diminum setelah makan, dll...">
+            </div>
+          </div>
+          <button type="submit" class="admin-btn" style="padding:0.75rem 1.5rem">
+            <i class="fas fa-save"></i> Simpan Jadwal Obat
+          </button>
+        </form>
+
+        {% if all_schedules %}
+        <div style="margin-top:1.5rem;overflow-x:auto">
+          <table class="admin-table">
+            <thead><tr><th>Pasien</th><th>Obat</th><th>Dosis</th><th>Waktu</th><th>Tgl Mulai</th><th>Tgl Selesai</th><th>Dibuat oleh</th><th>Status</th></tr></thead>
+            <tbody>
+              {% for s in all_schedules %}
+              <tr>
+                <td><strong>{{ s.patient.nama }}</strong></td>
+                <td>{{ s.nama_obat }}</td>
+                <td>{{ s.dosis }}</td>
+                <td>{{ s.waktu_minum }}</td>
+                <td>{{ s.tanggal_mulai.strftime('%d/%m/%Y') }}</td>
+                <td>{{ s.tanggal_selesai.strftime('%d/%m/%Y') if s.tanggal_selesai else '–' }}</td>
+                <td>{{ (s.health_worker.gelar + ' ' + s.health_worker.nama) if s.health_worker else 'Admin' }}</td>
+                <td><span class="badge" style="background:{% if s.is_active %}#E8F5E9;color:#2E7D32{% else %}#EEF2F5;color:#4A5568{% endif %}">{{ 'Aktif' if s.is_active else 'Selesai' }}</span></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="section-card" id="riwayat-rujukan">
+
+        <div style="background:linear-gradient(135deg,#00558A 0%,#007BBD 55%,#00A651 100%);border-radius:14px;padding:1.75rem 2rem;margin-bottom:1.75rem;display:flex;align-items:center;gap:1.5rem;position:relative;overflow:hidden">
+          <div style="position:absolute;right:-20px;top:-20px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,0.05)"></div>
+          <div style="width:64px;height:64px;background:var(--white);border-radius:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;padding:6px;box-shadow:0 4px 16px rgba(0,0,0,0.2)">
+            <img src="{{ url_for('static', filename='attribute/logobpjs.png') }}"
+                 style="width:100%;height:100%;object-fit:contain"
+                 onerror="this.parentElement.innerHTML='<i class=\'fas fa-shield-alt\' style=\'font-size:1.75rem;color:#007BBD\'></i>'">
+          </div>
+          <div style="flex:1">
+            <div style="font-family:'Playfair Display',serif;font-size:1.2rem;font-weight:700;color:var(--white);margin-bottom:0.25rem">Monitoring Surat Rujukan BPJS</div>
+            <div style="font-size:0.82rem;color:rgba(255,255,255,0.8)">Pantau seluruh surat rujukan yang diterbitkan tenaga kesehatan kepada pasien TBC Jawa Tengah</div>
+          </div>
+          <div style="display:flex;gap:1rem;position:relative;z-index:1">
+            <div style="text-align:center;background:rgba(255,255,255,0.12);border-radius:12px;padding:0.75rem 1.25rem">
+              <div style="font-size:1.6rem;font-weight:800;color:var(--white)">{{ all_referrals|length }}</div>
+              <div style="font-size:0.7rem;color:rgba(255,255,255,0.75)">Total</div>
+            </div>
+            <div style="text-align:center;background:rgba(255,255,255,0.12);border-radius:12px;padding:0.75rem 1.25rem">
+              <div style="font-size:1.6rem;font-weight:800;color:#7DFFB3">{{ all_referrals|selectattr('status','equalto','Aktif')|list|length if all_referrals else 0 }}</div>
+              <div style="font-size:0.7rem;color:rgba(255,255,255,0.75)">Aktif</div>
+            </div>
+            <div style="text-align:center;background:rgba(255,255,255,0.12);border-radius:12px;padding:0.75rem 1.25rem">
+              <div style="font-size:1.6rem;font-weight:800;color:#FFE082">{{ all_referrals|selectattr('status','equalto','Digunakan')|list|length if all_referrals else 0 }}</div>
+              <div style="font-size:0.7rem;color:rgba(255,255,255,0.75)">Digunakan</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-bar" style="margin-bottom:1.25rem">
+          <input type="text" class="search-inp" placeholder="🔍 Cari no. rujukan, pasien, RS tujuan..." oninput="filterTable('rujukanTable',this.value)">
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+            <select class="filter-select" onchange="filterTableByCol('rujukanTable', this.value, 9)">
+              <option value="">Semua Status</option>
+              <option value="Aktif">Aktif</option>
+              <option value="Digunakan">Digunakan</option>
+              <option value="Expired">Expired</option>
+              <option value="Dibatalkan">Dibatalkan</option>
+            </select>
+            <select class="filter-select" onchange="filterTableByCol('rujukanTable', this.value, 8)">
+              <option value="">Semua Keparahan</option>
+              <option value="Ringan">Ringan</option>
+              <option value="Sedang">Sedang</option>
+              <option value="Berat">Berat</option>
+              <option value="Kritis">Kritis</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="overflow-x:auto">
+        <table class="admin-table" id="rujukanTable">
+          <thead>
+            <tr>
+              <th>No. Rujukan</th>
+              <th>Pasien</th>
+              <th>Dokter</th>
+              <th>Diagnosa</th>
+              <th>RS Tujuan</th>
+              <th>Poli</th>
+              <th>Tgl Rujukan</th>
+              <th>Berlaku s.d</th>
+              <th>Keparahan</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in all_referrals %}
+            <tr>
+              <td>
+                <code style="font-size:0.75rem;background:#E3F2FD;color:#00558A;padding:0.2rem 0.5rem;border-radius:6px;font-weight:700">
+                  {{ r.no_rujukan|default('Belum Di-generate', true) }}
+                </code>
+              </td>
+              <td>
+                <strong>{{ r.patient.nama }}</strong>
+                {% if r.no_bpjs_pasien %}
+                <div style="font-size:0.72rem;color:var(--gray-600)">BPJS: {{ r.no_bpjs_pasien }}</div>
+                {% endif %}
+              </td>
+              <td>
+                <div style="font-size:0.83rem">{{ r.health_worker.gelar|default('Dr.') }} {{ r.health_worker.nama|default('Anonim') }}</div>
+                <div style="font-size:0.72rem;color:var(--gray-600)">{{ r.health_worker.nama_instansi|default('-') }}</div>
+              </td>
+              <td>
+                <div style="font-size:0.83rem;max-width:140px">{{ r.diagnosa_utama|default(r.diagnosis, true) }}</div>
+                {% if r.kode_icd %}<div style="font-size:0.72rem;color:var(--gray-600)">{{ r.kode_icd }}</div>{% endif %}
+              </td>
+              <td>
+                <div style="font-size:0.83rem;font-weight:600">{{ r.nama_rs_tujuan|default(r.rs_tujuan, true) }}</div>
+                <div style="font-size:0.72rem;color:var(--gray-600)">{{ r.kota_rs|default('-') }}</div>
+              </td>
+              <td style="font-size:0.82rem">{{ r.poli_tujuan|default('Poli Umum') }}</td>
+              <td style="font-size:0.82rem">{{ r.tgl_rujukan.strftime('%d/%m/%Y') if r.tgl_rujukan else r.tanggal.strftime('%d/%m/%Y') }}</td>
+              <td style="font-size:0.82rem">
+                {% if r.tgl_berlaku_sampai %}
+                  {% if r.tgl_berlaku_sampai < today %}
+                  <span style="color:#C62828;font-weight:600">{{ r.tgl_berlaku_sampai.strftime('%d/%m/%Y') }}</span>
+                  {% else %}
+                  {{ r.tgl_berlaku_sampai.strftime('%d/%m/%Y') }}
+                  {% endif %}
+                {% else %}–{% endif %}
+              </td>
+              <td>
+                <span style="padding:0.2rem 0.6rem;border-radius:100px;font-size:0.72rem;font-weight:700;
+                  background:{% if (r.tingkat_keparahan|default('Sedang'))=='Ringan' %}#E8F5E9;color:#2E7D32
+                  {% elif (r.tingkat_keparahan|default('Sedang'))=='Sedang' %}#FFF3E0;color:#E65100
+                  {% elif (r.tingkat_keparahan|default('Sedang'))=='Berat' %}#FFEBEE;color:#C62828
+                  {% else %}#EDE7F6;color:#4527A0{% endif %}">
+                  {{ r.tingkat_keparahan|default('Sedang') }}
+                </span>
+              </td>
+              <td>
+                <span style="padding:0.2rem 0.7rem;border-radius:100px;font-size:0.72rem;font-weight:700;
+                  background:{% if (r.status|default('Aktif'))=='Aktif' %}#E3F2FD;color:#00558A
+                  {% elif (r.status|default('Aktif'))=='Digunakan' %}#E8F5E9;color:#2E7D32
+                  {% elif (r.status|default('Aktif'))=='Expired' %}#FFEBEE;color:#C62828
+                  {% else %}#EEF2F5;color:#4A5568{% endif %}">
+                  {{ r.status|default('Aktif', true) }}
+                </span>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="10" style="text-align:center;padding:3rem;color:var(--gray-600)">
+              <i class="fas fa-file-medical-alt" style="font-size:2.5rem;color:#B3D9F0;display:block;margin-bottom:0.75rem"></i>
+              Belum ada surat rujukan yang diterbitkan
+            </td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        </div>
+      </div>
+
+      <div class="section-card" id="list-pasien">
+        <div class="section-card-title">📋 Daftar Pasien Terdaftar</div>
+        <div class="section-card-sub">Semua pasien yang telah mendaftar di sistem TB Call Center</div>
+        <div class="table-bar">
+          <input type="text" class="search-inp" placeholder="🔍 Cari nama, NIK, email..." oninput="filterTable('patientTable',this.value)">
+          <div style="display:flex;gap:0.5rem">
+            <select class="filter-select" onchange="filterTableByCol('patientTable', this.value, 6)">
+              <option value="">Semua Risiko</option>
+              <option value="Tinggi">Risiko Tinggi</option>
+              <option value="Sedang">Risiko Sedang</option>
+              <option value="Rendah">Risiko Rendah</option>
+            </select>
+            <a href="#" class="admin-btn" style="padding:0.55rem 1rem"><i class="fas fa-file-csv"></i> Export</a>
+          </div>
+        </div>
+        <div style="overflow-x:auto">
+        <table class="admin-table" id="patientTable">
+          <thead>
+            <tr>
+              <th>#</th><th>Pasien</th><th>NIK</th><th>Email</th>
+              <th>No. Telp</th><th>Terdaftar</th><th>Laporan Risiko</th><th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in patients %}
+            <tr>
+              <td>{{ loop.index }}</td>
+              <td><span class="avatar-sm">{{ p.nama[0].upper() }}</span><strong>{{ p.nama }}</strong></td>
+              <td><code>{{ p.nik }}</code></td>
+              <td>{{ p.email }}</td>
+              <td>{{ p.no_telp }}</td>
+              <td>{{ p.created_at.strftime('%d/%m/%Y') }}</td>
+              <td>
+                {% if p.health_records %}
+                {% set last_record = p.health_records|last %}
+                <span class="badge badge-{{ (last_record.prediksi_risiko or 'rendah')|lower }}">{{ last_record.prediksi_risiko or 'Rendah' }}</span>
+                {% else %}
+                <span class="badge" style="background:var(--gray-200);color:var(--gray-600)">Belum ada</span>
+                {% endif %}
+              </td>
+              <td>
+                <div class="action-btns">
+                  <button class="action-btn btn-view"
+                    onclick="showBiodata('{{ p.nama }}','{{ p.nik }}','{{ p.email }}','{{ p.no_telp }}','{{ p.created_at.strftime('%d/%m/%Y') }}',{{ p.health_records|length }})">
+                    <i class="fas fa-eye"></i> Detail
+                  </button>
+                </div>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="8" style="text-align:center;padding:2rem;color:var(--gray-600)">Belum ada pasien terdaftar</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        </div>
+      </div>
+
+      <div class="section-card" id="antrian-keluhan">
+        <div class="section-card-title">🩺 Antrian Laporan Keluhan</div>
+        <div class="section-card-sub">Semua laporan keluhan pasien yang memerlukan tindak lanjut</div>
+        <div class="table-bar">
+          <input type="text" class="search-inp" placeholder="🔍 Cari berdasarkan keluhan..." oninput="filterTable('keluhanTable',this.value)">
+        </div>
+        <div style="overflow-x:auto">
+        <table class="admin-table" id="keluhanTable">
+          <thead>
+            <tr>
+              <th>#</th><th>Pasien</th><th>Tanggal</th><th>Usia</th>
+              <th>Keluhan Utama</th><th>Jadwal Kontrol</th><th>Level Risiko</th><th>Dokumen</th><th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in records %}
+            <tr>
+              <td>{{ loop.index }}</td>
+              <td><strong>{{ r.patient.nama }}</strong></td>
+              <td>{{ r.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
+              <td>{{ r.usia or '–' }} th</td>
+              <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+                {{ r.keluhan[:55]~'...' if r.keluhan and r.keluhan|length>55 else (r.keluhan or '–') }}
+              </td>
+              <td>{{ r.jadwal_kontrol.strftime('%d/%m/%Y') if r.jadwal_kontrol else '–' }}</td>
+              <td>
+                <span class="badge badge-{{ (r.prediksi_risiko or 'rendah')|lower }}">
+                  {{ r.prediksi_risiko or 'Rendah' }}
+                </span>
+              </td>
+              <td>
+                {% if r.file_riwayat_tb %}
+                  <a href="/static/uploads/{{ r.file_riwayat_tb }}" target="_blank" style="color:var(--teal-600)">
+                    <i class="fas fa-file-pdf"></i> Lihat
+                  </a>
+                {% else %}–{% endif %}
+              </td>
+              <td>
+                <div class="action-btns">
+                  <button class="action-btn btn-view"><i class="fas fa-check"></i> Tinjau</button>
+                </div>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="9" style="text-align:center;padding:2rem;color:var(--gray-600)">Belum ada laporan keluhan</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        </div>
+      </div>
+
+      <div class="section-card" id="biodata">
+        <div class="section-card-title">🪪 Ringkasan Biodata Pasien Terbaru</div>
+        <div class="section-card-sub">5 pasien terbaru yang mendaftar di sistem</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1.25rem;margin-top:1rem">
+          {% for p in patients[:5] %}
+          <div style="background:var(--teal-50);border-radius:12px;padding:1.25rem;border:1px solid var(--teal-200)">
+            <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:0.875rem">
+              <div style="width:44px;height:44px;min-width:44px;background:var(--teal-500);border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--white);font-weight:800;font-size:1.1rem">
+                {{ p.nama[0].upper() }}
+              </div>
+              <div>
+                <div style="font-weight:700;font-size:0.92rem;color:var(--teal-900)">{{ p.nama }}</div>
+                <div style="font-size:0.75rem;color:var(--teal-700)">{{ p.created_at.strftime('%d %b %Y') }}</div>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:0.5rem;font-size:0.82rem">
+              <div style="display:flex;justify-content:space-between">
+                <span style="color:var(--gray-600)">NIK:</span>
+                <span style="font-weight:600;color:var(--gray-800)">{{ p.nik }}</span>
+              </div>
+              <div style="display:flex;justify-content:space-between">
+                <span style="color:var(--gray-600)">Email:</span>
+                <span style="font-weight:600;color:var(--gray-800)">{{ p.email }}</span>
+              </div>
+              <div style="display:flex;justify-content:space-between">
+                <span style="color:var(--gray-600)">No. HP:</span>
+                <span style="font-weight:600;color:var(--gray-800)">{{ p.no_telp }}</span>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<div class="modal-overlay" id="biodataModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>Detail Biodata Pasien</h3>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div id="modalContent"></div>
+    <div style="margin-top:2rem;text-align:right">
+      <button class="admin-btn" style="background:var(--gray-200);color:var(--gray-800);display:inline-block" onclick="closeModal()">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==== Global Table Search ====
+function filterTable(tableId, query) {
+  query = query.toLowerCase();
+  const rows = document.querySelectorAll(`#${tableId} tbody tr`);
+  rows.forEach(row => {
+    // Abaikan jika tr adalah info "Belum ada pasien" dll yang biasanya punya attr colspan
+    if(row.cells.length === 1 && row.cells[0].hasAttribute('colspan')) return;
+    const text = row.textContent.toLowerCase();
+    row.style.display = text.includes(query) ? '' : 'none';
+  });
+}
+
+// ==== Table Dropdown Column Filter ====
+function filterTableByCol(tableId, query, colIndex) {
+  query = query.toLowerCase();
+  const rows = document.querySelectorAll(`#${tableId} tbody tr`);
+  rows.forEach(row => {
+    if(row.cells.length === 1 && row.cells[0].hasAttribute('colspan')) return;
+    const cellText = row.cells[colIndex] ? row.cells[colIndex].textContent.toLowerCase() : '';
+    row.style.display = cellText.includes(query) || query === '' ? '' : 'none';
+  });
+}
+
+// ==== Fungsi Modal ====
+function showBiodata(nama, nik, email, telp, tgl, jumlah) {
+  document.getElementById('modalContent').innerHTML = `
+    <div style="text-align:center;margin-bottom:1.5rem">
+      <div style="width:72px;height:72px;background:var(--teal-500);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 0.75rem;color:white;font-size:1.75rem;font-weight:800">${nama[0].toUpperCase()}</div>
+      <h4 style="font-size:1.2rem;color:var(--teal-900)">${nama}</h4>
+    </div>
+    <div class="biodata-grid">
+      <div><div class="biodata-label">NIK</div><div class="biodata-val"><code>${nik}</code></div></div>
+      <div><div class="biodata-label">Email</div><div class="biodata-val">${email}</div></div>
+      <div><div class="biodata-label">No. Telepon</div><div class="biodata-val">${telp}</div></div>
+      <div><div class="biodata-label">Terdaftar</div><div class="biodata-val">${tgl}</div></div>
+      <div><div class="biodata-label">Total Laporan Medis</div><div class="biodata-val">${jumlah} laporan</div></div>
+      <div><div class="biodata-label">Status Pasien</div><div class="biodata-val"><span style="background:#E8F5E9;color:#2E7D32;padding:0.2rem 0.7rem;border-radius:100px;font-size:0.75rem;font-weight:700">Aktif</span></div></div>
+    </div>
+  `;
+  document.getElementById('biodataModal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('biodataModal').classList.remove('open');
+}
+
+// ==== Init Charts (XGBoost Info & Growth Info) ====
+document.addEventListener("DOMContentLoaded", function() {
+  const defOpt = { responsive:true, maintainAspectRatio:false, plugins:{ legend:{position:'bottom'} } };
+  
+  // Chart Risiko
+  const ctxRisiko = document.getElementById('chartRisiko');
+  if(ctxRisiko) {
+    new Chart(ctxRisiko, {
+      type: 'doughnut',
+      data: {
+        labels: ['Risiko Tinggi', 'Risiko Sedang', 'Risiko Rendah'],
+        datasets: [{
+          data: [{{ stats.risiko_tinggi|default(10) }}, {{ stats.risiko_sedang|default(30) }}, {{ stats.risiko_rendah|default(60) }}],
+          backgroundColor: ['#EF5350', '#FFA726', '#66BB6A'],
+          borderWidth: 2, borderColor: '#fff'
+        }]
+      },
+      options: { ...defOpt, cutout: '70%' }
+    });
+  }
+
+  // Chart Pendaftaran
+  const ctxDaftar = document.getElementById('chartDaftar');
+  if(ctxDaftar) {
+    new Chart(ctxDaftar, {
+      type: 'line',
+      data: {
+        labels: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun'],
+        datasets: [{
+          label: 'User Baru',
+          data: [5, 12, 18, 30, 45, {{ stats.total_pasien|default(60) }}],
+          borderColor: '#009688',
+          backgroundColor: 'rgba(0,150,136,0.1)',
+          fill: true, tension: 0.4
+        }]
+      },
+      options: defOpt
+    });
+  }
+});
+</script>
+{% endblock %}

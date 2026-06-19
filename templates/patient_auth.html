@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+{% block title %}TB Call Center – Portal Pasien{% endblock %}
+
+{% block extra_head %}
+<style>
+.auth-page {
+  min-height: calc(100vh - 70px);
+  background: linear-gradient(135deg, var(--teal-900) 0%, var(--teal-800) 50%, var(--blue-700) 100%);
+  display: flex; align-items: center; justify-content: center;
+  padding: 3rem 1.5rem; position: relative; overflow: hidden;
+}
+.auth-page::before {
+  content:''; position:absolute; inset:0;
+  background:url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Ccircle cx='40' cy='40' r='30'/%3E%3C/g%3E%3C/svg%3E");
+}
+.auth-container { width:100%; max-width:920px; position:relative; z-index:1; }
+.auth-layout { display:grid; grid-template-columns:1.4fr 1fr; gap:2.5rem; align-items:start; }
+
+/* Left info */
+.auth-info h2 { font-family:'Playfair Display',serif; font-size:2.2rem; color:var(--white); margin-bottom:1rem; line-height:1.3; }
+.auth-info p  { font-size:0.92rem; color:rgba(255,255,255,0.8); line-height:1.8; margin-bottom:2rem; }
+.auth-benefits { display:flex; flex-direction:column; gap:1rem; }
+.auth-benefit  { display:flex; align-items:center; gap:0.875rem; }
+.auth-benefit-icon { width:40px; height:40px; min-width:40px; background:rgba(255,255,255,0.12); border-radius:10px; display:flex; align-items:center; justify-content:center; }
+.auth-benefit-icon i { color:var(--teal-300); font-size:1rem; }
+.auth-benefit-text { color:rgba(255,255,255,0.85); font-size:0.88rem; }
+.auth-benefit-text strong { color:var(--white); display:block; font-size:0.9rem; }
+
+/* Tabs */
+.auth-tabs { display:flex; background:rgba(255,255,255,0.08); border-radius:16px 16px 0 0; overflow:hidden; }
+.auth-tab {
+  flex:1; padding:1.1rem; text-align:center; cursor:pointer;
+  font-weight:700; font-size:0.95rem; color:rgba(255,255,255,0.65);
+  transition:all 0.25s; border:none; background:transparent;
+  display:flex; align-items:center; justify-content:center; gap:0.5rem; font-family:inherit;
+}
+.auth-tab.active { background:var(--white); color:var(--teal-800); border-radius:12px 12px 0 0; }
+.auth-tab:not(.active):hover { color:var(--white); background:rgba(255,255,255,0.12); }
+
+/* Form Box */
+.auth-box { background:var(--white); border-radius:0 0 24px 24px; padding:2.5rem; box-shadow:0 32px 80px rgba(0,0,0,0.3); }
+.tab-panel { display:none; }
+.tab-panel.active { display:block; animation:fadeIn 0.3s ease; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+.form-header { margin-bottom:2rem; }
+.form-header h2 { font-family:'Playfair Display',serif; font-size:1.8rem; color:var(--teal-900); margin-bottom:0.4rem; }
+.form-header p  { font-size:0.88rem; color:var(--gray-600); }
+
+.form-grid { display:grid; grid-template-columns:1fr 1fr; gap:1.25rem; }
+.form-group { display:flex; flex-direction:column; gap:0.4rem; }
+.form-group.full { grid-column:1/-1; }
+.form-label { font-size:0.8rem; font-weight:700; color:var(--teal-800); text-transform:uppercase; letter-spacing:0.5px; }
+.form-input {
+  padding:0.75rem 1rem; border:2px solid var(--gray-200); border-radius:10px;
+  font-size:0.9rem; font-family:inherit; color:var(--gray-800);
+  transition:all 0.2s; background:var(--gray-50);
+}
+.form-input:focus { outline:none; border-color:var(--teal-500); background:var(--white); box-shadow:0 0 0 4px rgba(0,150,136,0.08); }
+.input-hint { font-size:0.75rem; color:var(--gray-600); }
+
+.form-submit {
+  width:100%; padding:0.95rem; background:linear-gradient(135deg,var(--teal-700),var(--teal-600));
+  color:var(--white); border:none; border-radius:12px; font-size:1rem; font-weight:700;
+  font-family:inherit; cursor:pointer; margin-top:1.5rem;
+  transition:all 0.25s; display:flex; align-items:center; justify-content:center; gap:0.5rem;
+}
+.form-submit:hover { background:linear-gradient(135deg,var(--teal-800),var(--teal-700)); transform:translateY(-2px); box-shadow:0 8px 24px rgba(0,100,90,0.3); }
+
+.divider { text-align:center; position:relative; margin:1.5rem 0; }
+.divider::before { content:''; position:absolute; left:0; top:50%; width:100%; height:1px; background:var(--gray-200); }
+.divider span { position:relative; background:var(--white); padding:0 1rem; font-size:0.8rem; color:var(--gray-600); }
+
+.social-btn {
+  width:100%; padding:0.75rem; border:2px solid var(--gray-200); border-radius:10px;
+  background:var(--white); font-family:inherit; font-size:0.88rem; font-weight:600;
+  color:var(--gray-800); cursor:pointer; transition:all 0.2s;
+  display:flex; align-items:center; justify-content:center; gap:0.75rem;
+}
+.social-btn:hover { border-color:var(--teal-400); background:var(--teal-50); }
+
+/* Password strength */
+.pwd-strength { display:flex; gap:4px; margin-top:6px; }
+.pwd-bar { height:4px; flex:1; border-radius:2px; background:var(--gray-200); transition:background 0.3s; }
+.pwd-bar.weak   { background:#EF5350; }
+.pwd-bar.medium { background:var(--gold); }
+.pwd-bar.strong { background:var(--teal-500); }
+
+.terms { font-size:0.78rem; color:var(--gray-600); margin-top:1rem; line-height:1.6; }
+.terms a { color:var(--teal-600); font-weight:600; }
+
+@media(max-width:900px) { .auth-layout{grid-template-columns:1fr} .auth-info{display:none} }
+@media(max-width:560px) { .form-grid{grid-template-columns:1fr} .auth-box{padding:1.75rem 1.25rem} }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="auth-page">
+  <div class="auth-container">
+    <div class="auth-layout">
+
+      <!-- Left Info -->
+      <div class="auth-info">
+        <h2>TB Call Center<br>Jawa Tengah</h2>
+        <p>Bergabunglah dengan sistem pemantauan TBC terpadu untuk mendapatkan analisis risiko personal, jadwal kontrol, dan rekomendasi klinis berbasis AI.</p>
+        <div class="auth-benefits">
+          <div class="auth-benefit">
+            <div class="auth-benefit-icon"><i class="fas fa-brain"></i></div>
+            <div class="auth-benefit-text">
+              <strong>Analisis Risiko AI</strong>
+              Model XGBoost + SHAP untuk prediksi kondisi Anda
+            </div>
+          </div>
+          <div class="auth-benefit">
+            <div class="auth-benefit-icon"><i class="fas fa-map-marker-alt"></i></div>
+            <div class="auth-benefit-text">
+              <strong>Rekomendasi Klinik Terdekat</strong>
+              Temukan dokter & faskes terbaik di lokasi Anda
+            </div>
+          </div>
+          <div class="auth-benefit">
+            <div class="auth-benefit-icon"><i class="fas fa-calendar-check"></i></div>
+            <div class="auth-benefit-text">
+              <strong>Pengingat Jadwal Kontrol</strong>
+              Tidak akan lagi terlewat jadwal pengobatan
+            </div>
+          </div>
+          <div class="auth-benefit">
+            <div class="auth-benefit-icon"><i class="fas fa-file-medical"></i></div>
+            <div class="auth-benefit-text">
+              <strong>Rekam Medis Digital</strong>
+              Riwayat kesehatan tersimpan aman dan mudah diakses
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Auth Box -->
+      <div>
+        <div class="auth-tabs">
+          <button class="auth-tab active" onclick="showTab('login',this)">
+            <i class="fas fa-sign-in-alt"></i> Masuk
+          </button>
+          <button class="auth-tab" onclick="showTab('signup',this)">
+            <i class="fas fa-user-plus"></i> Daftar
+          </button>
+        </div>
+        <div class="auth-box">
+
+          <!-- LOGIN -->
+          <div class="tab-panel active" id="tab-login">
+            <div class="form-header">
+              <h2>Selamat Datang</h2>
+              <p>Masuk menggunakan NIK, email, atau Gmail Anda</p>
+            </div>
+            <form method="POST" action="{{ url_for('patient_auth') }}">
+              <input type="hidden" name="action" value="login">
+              <div style="display:flex;flex-direction:column;gap:1.25rem">
+                <div class="form-group">
+                  <label class="form-label">NIK atau Email</label>
+                  <input type="text" name="identifier" class="form-input" placeholder="1234567890123456 atau email@domain.com" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Password</label>
+                  <input type="password" name="password" class="form-input" placeholder="Masukkan password" required>
+                </div>
+              </div>
+              <button type="submit" class="form-submit">
+                <i class="fas fa-sign-in-alt"></i> Masuk ke Dashboard
+              </button>
+            </form>
+            <div class="divider"><span>atau masuk dengan</span></div>
+            <button class="social-btn" onclick="window.location.href='/patient/google/login'">
+              <svg width="20" height="20" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+              Lanjut dengan Google
+            </button>
+            <p class="terms">Belum punya akun? <a href="#" onclick="showTab('signup',document.querySelectorAll('.auth-tab')[1])">Daftar sekarang</a></p>
+          </div>
+
+          <!-- SIGNUP -->
+          <div class="tab-panel" id="tab-signup">
+            <div class="form-header">
+              <h2>Daftar Akun Pasien</h2>
+              <p>Isi data diri Anda untuk bergabung dengan sistem TB Call Center</p>
+            </div>
+            <form method="POST" action="{{ url_for('patient_auth') }}">
+              <input type="hidden" name="action" value="signup">
+              <div class="form-grid">
+                <div class="form-group full">
+                  <label class="form-label">Nama Lengkap</label>
+                  <input type="text" name="nama" class="form-input" placeholder="Sesuai KTP" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">NIK</label>
+                  <input type="text" name="nik" class="form-input" placeholder="16 digit NIK KTP" maxlength="16" required>
+                  <span class="input-hint">Digunakan untuk login – jaga kerahasiaannya</span>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">No. Telepon</label>
+                  <input type="tel" name="no_telp" class="form-input" placeholder="08xx-xxxx-xxxx" required>
+                </div>
+                <div class="form-group full">
+                  <label class="form-label">Email</label>
+                  <input type="email" name="email" class="form-input" placeholder="nama@email.com" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Password</label>
+                  <input type="password" name="password" class="form-input" placeholder="Min. 8 karakter" oninput="checkStrength(this.value)" required>
+                  <div class="pwd-strength">
+                    <div class="pwd-bar" id="bar1"></div>
+                    <div class="pwd-bar" id="bar2"></div>
+                    <div class="pwd-bar" id="bar3"></div>
+                    <div class="pwd-bar" id="bar4"></div>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Konfirmasi Password</label>
+                  <input type="password" name="confirm_password" class="form-input" placeholder="Ulangi password">
+                </div>
+              </div>
+              <button type="submit" class="form-submit">
+                <i class="fas fa-user-plus"></i> Buat Akun Pasien
+              </button>
+            </form>
+            <p class="terms">Dengan mendaftar, Anda menyetujui <a href="#">Kebijakan Privasi</a> dan <a href="#">Syarat Layanan</a> TB Call Center. Data pribadi Anda dilindungi sesuai UU PDP No. 27/2022.</p>
+            <p class="terms" style="margin-top:0.5rem">Sudah punya akun? <a href="#" onclick="showTab('login',document.querySelectorAll('.auth-tab')[0])">Masuk di sini</a></p>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+function showTab(name,el){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.auth-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  el.classList.add('active');
+}
+function checkStrength(val){
+  const bars=['bar1','bar2','bar3','bar4'];
+  let s=0;
+  if(val.length>=8)s++;
+  if(/[A-Z]/.test(val))s++;
+  if(/[0-9]/.test(val))s++;
+  if(/[^A-Za-z0-9]/.test(val))s++;
+  bars.forEach((id,i)=>{
+    const b=document.getElementById(id);
+    b.className='pwd-bar';
+    if(i<s)b.classList.add(s<=1?'weak':s<=2?'medium':'strong');
+  });
+}
+</script>
+{% endblock %}

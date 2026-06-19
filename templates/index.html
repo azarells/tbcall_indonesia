@@ -1,0 +1,672 @@
+{% extends "base.html" %}
+{% block title %}TB Call Center – Beranda | Sistem Informasi TBC Jawa Tengah{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* ═══════════════ HERO ═══════════════ */
+.hero {
+  background: linear-gradient(135deg, var(--teal-900) 0%, var(--teal-800) 40%, var(--blue-700) 100%);
+  padding: 5rem 2rem 4rem; position: relative; overflow: hidden;
+}
+.hero::before {
+  content: ''; position: absolute; inset: 0;
+  background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Ccircle cx='30' cy='30' r='20'/%3E%3C/g%3E%3C/svg%3E");
+}
+.hero-inner { max-width: 1280px; margin: 0 auto; position: relative; }
+.hero-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center; }
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  background: rgba(255,255,255,0.12); backdrop-filter: blur(10px);
+  border: 1px solid rgba(255,255,255,0.2); border-radius: 100px;
+  padding: 0.4rem 1rem; font-size: 0.8rem; color: var(--teal-300); margin-bottom: 1.5rem; font-weight: 600;
+}
+.hero h1 {
+  font-family: 'Playfair Display', serif; font-size: 3rem; font-weight: 700;
+  color: var(--white); line-height: 1.2; margin-bottom: 1.25rem;
+}
+.hero h1 span { color: var(--teal-300); }
+.hero p { font-size: 1.05rem; color: rgba(255,255,255,0.8); margin-bottom: 2rem; line-height: 1.8; }
+.hero-btns { display: flex; gap: 1rem; flex-wrap: wrap; }
+.btn-primary {
+  background: var(--teal-500); color: var(--white); padding: 0.875rem 2rem;
+  border-radius: 10px; text-decoration: none; font-weight: 700; font-size: 0.95rem;
+  transition: all 0.25s; display: inline-flex; align-items: center; gap: 0.5rem;
+}
+.btn-primary:hover { background: var(--teal-400); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(77,182,172,0.35); }
+.btn-outline {
+  background: transparent; color: var(--white); padding: 0.875rem 2rem;
+  border: 2px solid rgba(255,255,255,0.3); border-radius: 10px; text-decoration: none;
+  font-weight: 600; font-size: 0.95rem; transition: all 0.25s;
+}
+.btn-outline:hover { border-color: var(--teal-300); color: var(--teal-300); }
+.hero-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.hero-stat-card {
+  background: rgba(255,255,255,0.1); backdrop-filter: blur(12px);
+  border: 1px solid rgba(255,255,255,0.15); border-radius: var(--radius);
+  padding: 1.25rem; text-align: center;
+}
+.hero-stat-card .val { font-size: 2rem; font-weight: 800; color: var(--white); line-height: 1; }
+.hero-stat-card .lbl { font-size: 0.78rem; color: rgba(255,255,255,0.7); margin-top: 0.35rem; }
+.hero-stat-card .delta { font-size: 0.75rem; color: var(--teal-300); margin-top: 0.2rem; font-weight: 600; }
+
+/* ═══════════════ SECTION BASE ═══════════════ */
+.section { padding: 5rem 2rem; }
+.section-inner { max-width: 1280px; margin: 0 auto; }
+.section-header { margin-bottom: 3rem; }
+.section-tag {
+  display: inline-block; background: var(--teal-100); color: var(--teal-800);
+  padding: 0.3rem 1rem; border-radius: 100px; font-size: 0.78rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 0.75rem;
+}
+.section-title { font-family: 'Playfair Display', serif; font-size: 2.2rem; font-weight: 700; color: var(--teal-900); margin-bottom: 0.75rem; }
+.section-subtitle { font-size: 1rem; color: var(--gray-600); max-width: 560px; }
+
+/* ═══════════════ POSTER GALLERY ═══════════════ */
+.poster-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 1.5rem; }
+.poster-card {
+  border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-sm);
+  transition: all 0.3s; background: var(--white); border: 2px solid transparent;
+}
+.poster-card:hover { transform: translateY(-6px); box-shadow: var(--shadow-lg); border-color: var(--teal-400); }
+.poster-img {
+  width: 100%; height: 220px; display: flex; align-items: center; justify-content: center;
+}
+.poster-img img { width: 100%; height: 100%; object-fit: cover; }
+.poster-img i { font-size: 3rem; color: rgba(255,255,255,0.5); }
+.poster-card-body { padding: 1rem; }
+.poster-card-body h4 { font-size: 0.88rem; font-weight: 700; color: var(--teal-900); margin-bottom: 0.25rem; }
+.poster-card-body p  { font-size: 0.78rem; color: var(--gray-600); }
+
+/* ═══════════════ STATISTIK ═══════════════ */
+.stats-bg { background: linear-gradient(180deg, var(--gray-50), var(--teal-50)); }
+.year-tabs { display: flex; gap: 0.5rem; margin-bottom: 2rem; }
+.year-tab {
+  padding: 0.6rem 1.5rem; border-radius: 100px; font-size: 0.88rem; font-weight: 600;
+  cursor: pointer; border: 2px solid var(--teal-300); color: var(--teal-700);
+  transition: all 0.2s; background: var(--white);
+}
+.year-tab.active, .year-tab:hover { background: var(--teal-700); color: var(--white); border-color: var(--teal-700); }
+.kpi-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 1.25rem; margin-bottom: 3rem; }
+.kpi-card {
+  background: var(--white); border-radius: var(--radius); padding: 1.5rem;
+  box-shadow: var(--shadow-sm); border-left: 4px solid var(--teal-500); text-align: center; transition: all 0.25s;
+}
+.kpi-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); }
+.kpi-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; margin: 0 auto 0.75rem; }
+.kpi-icon.teal   { background: var(--teal-100); color: var(--teal-700); }
+.kpi-icon.blue   { background: #E3F2FD; color: var(--blue-500); }
+.kpi-icon.green  { background: #E8F5E9; color: #2E7D32; }
+.kpi-icon.orange { background: #FFF3E0; color: #E65100; }
+.kpi-icon.red    { background: #FFEBEE; color: #C62828; }
+.kpi-val   { font-size: 2rem; font-weight: 800; color: var(--teal-900); line-height: 1; }
+.kpi-label { font-size: 0.78rem; color: var(--gray-600); margin-top: 0.35rem; font-weight: 500; }
+.kpi-trend { font-size: 0.75rem; margin-top: 0.4rem; font-weight: 600; }
+.kpi-trend.up   { color: #C62828; }
+.kpi-trend.down { color: #2E7D32; }
+.charts-grid   { display: grid; grid-template-columns: 2fr 1fr; gap: 2rem; margin-bottom: 2rem; }
+.charts-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 2rem; margin-bottom: 2rem; }
+.charts-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 2rem; }
+.chart-card {
+  background: var(--white); border-radius: var(--radius); padding: 1.75rem; box-shadow: var(--shadow-sm);
+}
+.chart-title    { font-size: 1rem; font-weight: 700; color: var(--teal-900); margin-bottom: 0.25rem; }
+.chart-subtitle { font-size: 0.8rem; color: var(--gray-600); margin-bottom: 1.25rem; }
+.chart-wrap     { position: relative; height: 260px; }
+.map-placeholder {
+  height: 380px; background: linear-gradient(135deg, var(--teal-100), #E3F2FD);
+  border-radius: var(--radius); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 1rem; border: 2px dashed var(--teal-300);
+}
+.map-placeholder i { font-size: 3rem; color: var(--teal-500); }
+.map-placeholder p { font-size: 0.9rem; color: var(--teal-700); font-weight: 600; }
+.data-table { width: 100%; border-collapse: collapse; }
+.data-table thead tr { background: var(--teal-800); color: var(--white); }
+.data-table th { padding: 0.875rem 1rem; text-align: left; font-size: 0.82rem; font-weight: 700; letter-spacing: 0.4px; }
+.data-table tbody tr { border-bottom: 1px solid var(--gray-100); transition: background 0.15s; }
+.data-table tbody tr:hover { background: var(--teal-50); }
+.data-table td { padding: 0.75rem 1rem; font-size: 0.85rem; }
+.badge { display: inline-block; padding: 0.2rem 0.7rem; border-radius: 100px; font-size: 0.72rem; font-weight: 700; }
+.badge.high { background: #FFEBEE; color: #C62828; }
+.badge.mid  { background: #FFF3E0; color: #E65100; }
+.badge.low  { background: #E8F5E9; color: #2E7D32; }
+
+/* ═══════════════ EDUKASI ═══════════════ */
+.edu-section { background: var(--white); }
+.video-edu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: start; margin-bottom: 3rem; }
+.video-wrapper {
+  border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-md);
+  background: #000; aspect-ratio: 16/9; position: relative;
+}
+.video-wrapper video {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.video-source-label {
+  font-size: 0.78rem; color: var(--gray-600); margin-top: 0.75rem;
+  display: flex; align-items: center; gap: 0.5rem;
+}
+.edu-textbox {
+  background: linear-gradient(135deg, var(--teal-50), #E3F2FD);
+  border-radius: var(--radius); padding: 2rem; border: 1px solid var(--teal-200);
+}
+.edu-textbox h3 { font-family: 'Playfair Display', serif; font-size: 1.5rem; color: var(--teal-900); margin-bottom: 1rem; }
+.edu-textbox p  { font-size: 0.9rem; color: var(--gray-600); line-height: 1.8; margin-bottom: 1rem; }
+.edu-textbox ul { margin: 0.5rem 0 1rem 1.25rem; font-size: 0.88rem; color: var(--gray-600); line-height: 2; }
+.edu-textbox .read-more { color: var(--teal-600); font-weight: 700; text-decoration: none; font-size: 0.88rem; }
+.edu-textbox .read-more:hover { color: var(--teal-800); }
+.edu-cards { display: grid; grid-template-columns: repeat(3,1fr); gap: 1.5rem; }
+.edu-card {
+  background: var(--white); border-radius: var(--radius); padding: 1.5rem;
+  box-shadow: var(--shadow-sm); border-top: 4px solid var(--teal-500); transition: all 0.25s;
+}
+.edu-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); }
+.edu-card-icon { width: 52px; height: 52px; border-radius: 12px; background: var(--teal-100); display: flex; align-items: center; justify-content: center; margin-bottom: 1rem; }
+.edu-card-icon i { font-size: 1.4rem; color: var(--teal-700); }
+.edu-card h4 { font-size: 0.95rem; font-weight: 700; color: var(--teal-900); margin-bottom: 0.5rem; }
+.edu-card p  { font-size: 0.82rem; color: var(--gray-600); line-height: 1.7; }
+
+/* ═══════════════ ABOUT ═══════════════ */
+.about-section { background: linear-gradient(180deg, var(--teal-50), var(--white)); }
+.about-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5rem; align-items: center; }
+.about-img-wrap { position: relative; }
+.about-img-main {
+  width: 100%; height: 400px; border-radius: var(--radius);
+  overflow: hidden; box-shadow: var(--shadow-lg);
+}
+.about-img-main img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.about-float {
+  position: absolute; bottom: -1.5rem; right: -1.5rem;
+  background: var(--white); border-radius: var(--radius); padding: 1.25rem;
+  box-shadow: var(--shadow-md); text-align: center; min-width: 160px;
+}
+.about-float .big { font-size: 2.5rem; font-weight: 800; color: var(--teal-700); line-height: 1; }
+.about-float p { font-size: 0.75rem; color: var(--gray-600); margin-top: 0.25rem; }
+.about-content h2 { font-family: 'Playfair Display', serif; font-size: 2.2rem; color: var(--teal-900); margin-bottom: 1.25rem; }
+.about-content p  { font-size: 0.92rem; color: var(--gray-600); line-height: 1.85; margin-bottom: 1.25rem; }
+.about-features { display: flex; flex-direction: column; gap: 1rem; margin-top: 1.5rem; }
+.about-feat { display: flex; gap: 1rem; align-items: flex-start; }
+.about-feat-icon { width: 40px; height: 40px; min-width: 40px; background: var(--teal-100); border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+.about-feat-icon i { color: var(--teal-700); font-size: 1rem; }
+.about-feat h5 { font-size: 0.9rem; font-weight: 700; color: var(--teal-900); margin-bottom: 0.2rem; }
+.about-feat p  { font-size: 0.82rem; color: var(--gray-600); margin: 0; }
+
+/* ═══════════════ MITRA ═══════════════ */
+.mitra-section { background: var(--teal-900); padding: 3rem 2rem; text-align: center; }
+.mitra-section h3 { color: rgba(255,255,255,0.7); font-size: 0.85rem; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 2rem; }
+.mitra-logos { display: flex; justify-content: center; align-items: center; gap: 3rem; flex-wrap: wrap; }
+.mitra-logo-item { color: rgba(255,255,255,0.55); font-weight: 700; font-size: 1rem; }
+
+/* ═══════════════ CTA ═══════════════ */
+.cta-section {
+  background: linear-gradient(135deg, var(--teal-700), var(--blue-700));
+  padding: 4rem 2rem; text-align: center;
+}
+.cta-section h2 { font-family: 'Playfair Display', serif; font-size: 2.5rem; color: var(--white); margin-bottom: 1rem; }
+.cta-section p  { font-size: 1rem; color: rgba(255,255,255,0.82); max-width: 560px; margin: 0 auto 2rem; }
+.cta-btns { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+.btn-white { background: var(--white); color: var(--teal-800); padding: 0.875rem 2rem; border-radius: 10px; text-decoration: none; font-weight: 700; font-size: 0.95rem; transition: all 0.2s; }
+.btn-white:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+
+@media (max-width: 1024px) {
+  .kpi-grid { grid-template-columns: repeat(3,1fr); }
+  .charts-grid, .charts-grid-2 { grid-template-columns: 1fr; }
+  .charts-grid-3 { grid-template-columns: 1fr 1fr; }
+  .poster-grid { grid-template-columns: repeat(2,1fr); }
+  .hero-grid, .about-grid, .video-edu-grid { grid-template-columns: 1fr; }
+  .edu-cards { grid-template-columns: 1fr 1fr; }
+  .about-float { position: static; margin-top: 1rem; display: inline-block; }
+}
+@media (max-width: 640px) {
+  .kpi-grid { grid-template-columns: repeat(2,1fr); }
+  .charts-grid-3 { grid-template-columns: 1fr; }
+  .edu-cards { grid-template-columns: 1fr; }
+  .hero h1 { font-size: 2rem; }
+  .poster-grid { grid-template-columns: 1fr; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- ══ HERO ══ -->
+<section class="hero" id="beranda">
+  <div class="hero-inner">
+    <div class="hero-grid">
+      <div class="hero-left">
+        <div class="hero-badge"><i class="fas fa-shield-virus"></i> Program Eliminasi TBC Jawa Tengah 2030</div>
+        <h1>TB <span>Call Center</span><br>Jawa Tengah</h1>
+        <p>Platform terintegrasi untuk pemantauan, deteksi dini, dan manajemen data Tuberkulosis berbasis AI di Provinsi Jawa Tengah. Didukung model XGBoost dan SHAP untuk analisis risiko pasien secara akurat.</p>
+        <div class="hero-btns">
+          <a href="{{ url_for('patient_auth') }}" class="btn-primary"><i class="fas fa-user-plus"></i> Daftar sebagai Pasien</a>
+          <a href="#statistik" class="btn-outline"><i class="fas fa-chart-bar"></i> Lihat Statistik</a>
+        </div>
+      </div>
+      <div class="hero-right">
+        <div class="hero-stats">
+          <div class="hero-stat-card">
+            <div class="val">47.2K</div>
+            <div class="lbl">Kasus TBC Terdeteksi 2023</div>
+            <div class="delta">▼ 8.3% vs 2022</div>
+          </div>
+          <div class="hero-stat-card">
+            <div class="val">89.4%</div>
+            <div class="lbl">Treatment Success Rate</div>
+            <div class="delta">▲ 2.1% vs 2022</div>
+          </div>
+          <div class="hero-stat-card">
+            <div class="val">35</div>
+            <div class="lbl">Kabupaten/Kota Terlayani</div>
+            <div class="delta">✓ 100% Coverage</div>
+          </div>
+          <div class="hero-stat-card">
+            <div class="val">1,240</div>
+            <div class="lbl">Fasilitas Kesehatan Aktif</div>
+            <div class="delta">▲ +85 faskes baru</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ POSTER GALLERY ══ -->
+<section class="section" id="poster">
+  <div class="section-inner">
+    <div class="section-header">
+      <div class="section-tag">Media Informasi</div>
+      <h2 class="section-title">Poster & Infografis Kesehatan TBC</h2>
+      <p class="section-subtitle">Materi edukasi visual terkini tentang pencegahan, deteksi dini, dan pengobatan Tuberkulosis.</p>
+    </div>
+    <div class="poster-grid">
+      <div class="poster-card">
+        <div class="poster-img">
+          <img src="/static/attribute/kenalitbc.jpeg" alt="Kenali TBC" style="width:100%;height:100%;object-fit:cover">
+        </div>
+        <div class="poster-card-body">
+          <h4>Kenali Gejala TBC Sejak Dini</h4>
+          <p>Batuk ≥2 minggu, demam, keringat malam</p>
+        </div>
+      </div>
+      <div class="poster-card">
+        <div class="poster-img">
+          <img src="/static/attribute/obattbc.jpeg" alt="Obat TBC" style="width:100%;height:100%;object-fit:cover">
+        </div>
+        <div class="poster-card-body">
+          <h4>Patuh Minum OAT Setiap Hari</h4>
+          <p>Konsistensi pengobatan kunci kesembuhan</p>
+        </div>
+      </div>
+      <div class="poster-card">
+        <div class="poster-img">
+          <img src="/static/attribute/etikabatuk.jpeg" alt="Etika Batuk" style="width:100%;height:100%;object-fit:cover">
+        </div>
+        <div class="poster-card-body">
+          <h4>Pencegahan Penularan TBC</h4>
+          <p>Etika batuk dan ventilasi rumah yang baik</p>
+        </div>
+      </div>
+      <div class="poster-card">
+        <div class="poster-img">
+          <img src="/static/attribute/tbcpadaanak.jpeg" alt="TBC Anak" style="width:100%;height:100%;object-fit:cover">
+        </div>
+        <div class="poster-card-body">
+          <h4>TBC pada Anak: Waspadai Sejak Dini</h4>
+          <p>Deteksi gejala TBC anak dan imunisasi BCG</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ STATISTIK ══ -->
+<section class="section stats-bg" id="statistik">
+  <div class="section-inner">
+    <div class="section-header">
+      <div class="section-tag">Data & Statistik</div>
+      <h2 class="section-title">Statistik TBC Jawa Tengah 2021–2023</h2>
+      <p class="section-subtitle">Data komprehensif kasus, penanganan, dan capaian program eliminasi TBC Provinsi Jawa Tengah.</p>
+    </div>
+
+    <div class="year-tabs">
+      <div class="year-tab active" onclick="switchYear(2023,this)">2023</div>
+      <div class="year-tab" onclick="switchYear(2022,this)">2022</div>
+      <div class="year-tab" onclick="switchYear(2021,this)">2021</div>
+      <div class="year-tab" onclick="switchYear(0,this)">3 Tahun (Tren)</div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-icon teal"><i class="fas fa-users"></i></div>
+        <div class="kpi-val" id="kpi1">47.2K</div>
+        <div class="kpi-label">Total Kasus Ternotifikasi</div>
+        <div class="kpi-trend down" id="kpi1t">▼ 8.3% vs tahun lalu</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon green"><i class="fas fa-check-circle"></i></div>
+        <div class="kpi-val" id="kpi2">89.4%</div>
+        <div class="kpi-label">Treatment Success Rate</div>
+        <div class="kpi-trend up" id="kpi2t">▲ 2.1% peningkatan</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon blue"><i class="fas fa-microscope"></i></div>
+        <div class="kpi-val" id="kpi3">76.8%</div>
+        <div class="kpi-label">Cakupan Pemeriksaan Dahak</div>
+        <div class="kpi-trend up" id="kpi3t">▲ 4.5% peningkatan</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon orange"><i class="fas fa-exclamation-triangle"></i></div>
+        <div class="kpi-val" id="kpi4">2.1K</div>
+        <div class="kpi-label">Kasus TBC-MDR</div>
+        <div class="kpi-trend down" id="kpi4t">▼ 5.2% penurunan</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon red"><i class="fas fa-heart-broken"></i></div>
+        <div class="kpi-val" id="kpi5">4.2%</div>
+        <div class="kpi-label">Case Fatality Rate</div>
+        <div class="kpi-trend down" id="kpi5t">▼ 0.8% penurunan</div>
+      </div>
+    </div>
+
+    <!-- Chart Row 1 -->
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-title">Tren Kasus TBC per Bulan</div>
+        <div class="chart-subtitle">Distribusi kasus berdasarkan bulan notifikasi</div>
+        <div class="chart-wrap"><canvas id="chartTren"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Distribusi Usia Pasien TBC</div>
+        <div class="chart-subtitle">Breakdown kelompok usia terdampak</div>
+        <div class="chart-wrap"><canvas id="chartUsia"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Chart Row 2 -->
+    <div class="charts-grid-3">
+      <div class="chart-card">
+        <div class="chart-title">Outcome Pengobatan</div>
+        <div class="chart-subtitle">Distribusi hasil akhir pengobatan 2023</div>
+        <div class="chart-wrap"><canvas id="chartOutcome"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Jenis TBC</div>
+        <div class="chart-subtitle">Paru vs Ekstra Paru</div>
+        <div class="chart-wrap"><canvas id="chartJenis"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Komorbiditas Pasien</div>
+        <div class="chart-subtitle">TBC-HIV, Diabetes, dll.</div>
+        <div class="chart-wrap"><canvas id="chartKomorbid"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Chart Row 3 -->
+    <div class="charts-grid-2">
+      <div class="chart-card">
+        <div class="chart-title">Notifikasi vs Target CDR per Tahun</div>
+        <div class="chart-subtitle">Perbandingan capaian Case Detection Rate</div>
+        <div class="chart-wrap"><canvas id="chartCDR"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Treatment Success Rate 3 Tahun</div>
+        <div class="chart-subtitle">Tren keberhasilan pengobatan</div>
+        <div class="chart-wrap"><canvas id="chartTSR"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Peta & Tabel -->
+    <div class="charts-grid" style="margin-bottom:2rem">
+      <div class="chart-card">
+        <div class="chart-title">Peta Distribusi Kasus per Kabupaten/Kota</div>
+        <div class="chart-subtitle">Jawa Tengah 2023 – density kasus aktif</div>
+        <div style="border-radius:12px;overflow:hidden;height:380px;">
+          <iframe
+            src="https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d1013155.8482838!2d110.4229298!3d-7.1503971!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2e7a70f00a5ee975%3A0x8f0a9a4d2e2b4a0!2sJawa%20Tengah!5e0!3m2!1sid!2sid!4v1700000000000!5m2!1sid!2sid"
+            width="100%" height="380" style="border:0;display:block"
+            allowfullscreen="" loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade">
+          </iframe>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Top 10 Kab/Kota – Beban TBC Tertinggi</div>
+        <div class="chart-subtitle">Berdasarkan case notification rate per 100.000</div>
+        <table class="data-table">
+          <thead><tr><th>#</th><th>Kabupaten/Kota</th><th>Kasus</th><th>CNR</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Kota Semarang</td><td>6,842</td><td>248</td><td><span class="badge high">Tinggi</span></td></tr>
+            <tr><td>2</td><td>Kab. Brebes</td><td>4,210</td><td>219</td><td><span class="badge high">Tinggi</span></td></tr>
+            <tr><td>3</td><td>Kota Surakarta</td><td>3,890</td><td>205</td><td><span class="badge high">Tinggi</span></td></tr>
+            <tr><td>4</td><td>Kab. Cilacap</td><td>3,540</td><td>192</td><td><span class="badge mid">Sedang</span></td></tr>
+            <tr><td>5</td><td>Kab. Banyumas</td><td>3,210</td><td>178</td><td><span class="badge mid">Sedang</span></td></tr>
+            <tr><td>6</td><td>Kab. Kendal</td><td>2,980</td><td>165</td><td><span class="badge mid">Sedang</span></td></tr>
+            <tr><td>7</td><td>Kota Magelang</td><td>2,650</td><td>148</td><td><span class="badge mid">Sedang</span></td></tr>
+            <tr><td>8</td><td>Kab. Pemalang</td><td>2,430</td><td>134</td><td><span class="badge low">Rendah</span></td></tr>
+            <tr><td>9</td><td>Kab. Pekalongan</td><td>2,210</td><td>122</td><td><span class="badge low">Rendah</span></td></tr>
+            <tr><td>10</td><td>Kab. Rembang</td><td>1,980</td><td>108</td><td><span class="badge low">Rendah</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Chart Row 4 -->
+    <div class="charts-grid-3" style="margin-bottom:2rem">
+      <div class="chart-card">
+        <div class="chart-title">Gender Pasien TBC</div>
+        <div class="chart-subtitle">Proporsi Laki-laki vs Perempuan</div>
+        <div class="chart-wrap"><canvas id="chartGender"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Sumber Pembiayaan Pengobatan</div>
+        <div class="chart-subtitle">JKN, Mandiri, Donasi, Program</div>
+        <div class="chart-wrap"><canvas id="chartBiaya"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Tingkat Kepatuhan OAT</div>
+        <div class="chart-subtitle">Persentase pasien patuh minum obat</div>
+        <div class="chart-wrap"><canvas id="chartOAT"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Tabel Rekapitulasi 3 Tahun -->
+    <div class="chart-card">
+      <div class="chart-title">Rekapitulasi Data 3 Tahun (2021–2023)</div>
+      <div class="chart-subtitle">Indikator program utama eliminasi TBC Jawa Tengah</div>
+      <table class="data-table" style="margin-top:1rem">
+        <thead><tr><th>Indikator</th><th>2021</th><th>2022</th><th>2023</th><th>Tren</th></tr></thead>
+        <tbody>
+          <tr><td>Total Kasus Notifikasi</td><td>51,420</td><td>51,520</td><td>47,200</td><td><span style="color:#2E7D32">▼ 8.4%</span></td></tr>
+          <tr><td>Case Detection Rate (%)</td><td>68.2%</td><td>72.5%</td><td>78.1%</td><td><span style="color:#1565C0">▲ 7.7%</span></td></tr>
+          <tr><td>Treatment Success Rate (%)</td><td>85.1%</td><td>87.3%</td><td>89.4%</td><td><span style="color:#1565C0">▲ 5.1%</span></td></tr>
+          <tr><td>Kasus TBC-MDR</td><td>2,460</td><td>2,218</td><td>2,105</td><td><span style="color:#2E7D32">▼ 14.4%</span></td></tr>
+          <tr><td>Kasus TBC-HIV</td><td>3,821</td><td>3,540</td><td>3,210</td><td><span style="color:#2E7D32">▼ 16.0%</span></td></tr>
+          <tr><td>Case Fatality Rate (%)</td><td>5.4%</td><td>5.0%</td><td>4.2%</td><td><span style="color:#2E7D32">▼ 22.2%</span></td></tr>
+          <tr><td>Ketersediaan OAT (%)</td><td>91.2%</td><td>94.5%</td><td>97.1%</td><td><span style="color:#1565C0">▲ 6.5%</span></td></tr>
+          <tr><td>Faskes Melaporkan Tepat Waktu (%)</td><td>78.4%</td><td>83.2%</td><td>88.6%</td><td><span style="color:#1565C0">▲ 13.0%</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ══ EDUKASI ══ -->
+<section class="section edu-section" id="edukasi">
+  <div class="section-inner">
+    <div class="section-header">
+      <div class="section-tag">Edukasi Kesehatan</div>
+      <h2 class="section-title">Pahami & Cegah Tuberkulosis</h2>
+      <p class="section-subtitle">Informasi berbasis bukti ilmiah untuk meningkatkan pemahaman masyarakat tentang TBC.</p>
+    </div>
+
+    <!-- Video + Textbox -->
+    <div class="video-edu-grid">
+      <div>
+        <div class="video-wrapper">
+          <video controls poster="{{ url_for('static', filename='attribute/tbcjateng.png') }}">
+            <source src="{{ url_for('static', filename='attribute/videotbc.mp4') }}" type="video/mp4">
+            Browser Anda tidak mendukung pemutaran video HTML5.
+          </video>
+        </div>
+        <div class="video-source-label">
+          <i class="fab fa-youtube" style="color:#FF0000;font-size:1.1rem"></i>
+          <span>Sumber: Channel YouTube <strong>Kok Bisa?</strong> – Edukasi Tuberkulosis</span>
+        </div>
+      </div>
+      <div class="edu-textbox">
+        <h3>Apa itu Tuberkulosis Ekstra Paru?</h3>
+        <p>Durasi pengobatan tuberkulosis ekstra paru umumnya berlangsung selama <strong>9–12 bulan</strong>, dengan tatalaksana yang disesuaikan menurut jenis dan lokasi penyakit.</p>
+        <p>Pada jenis <strong>Spondilitis Tuberkulosis</strong>, penatalaksanaan bertujuan untuk mengeradikasi <em>Mycobacterium tuberculosis</em>, mencegah progresivitas kerusakan tulang belakang, serta mengatasi kemungkinan terjadinya defisit neurologis.</p>
+        <p>Pasien menerima terapi medikamentosa menggunakan <strong>OAT lini pertama</strong>. Pada fase intensif (2 bulan pertama), pasien diberikan kombinasi empat obat:</p>
+        <ul>
+          <li><strong>Rifampisin (R)</strong> – 150mg</li>
+          <li><strong>Isoniazid (H)</strong> – 75mg</li>
+          <li><strong>Pirazinamid (Z)</strong> – 400mg</li>
+          <li><strong>Etambutol (E)</strong> – 275mg</li>
+        </ul>
+        <p>Untuk meningkatkan kepatuhan, fase intensif diformulasikan dalam bentuk <strong>Kombinasi Dosis Tetap (KDT)</strong>. Pada fase lanjutan, KDT mengandung Rifampisin 150mg dan Isoniazid 75mg dengan dosis berdasarkan berat badan pasien.</p>
+        <a href="{{ url_for('patient_auth') }}" class="read-more">Konsultasikan kondisi Anda → Daftar sekarang</a>
+      </div>
+    </div>
+
+    <!-- Edu Cards -->
+    <div class="edu-cards">
+      <div class="edu-card">
+        <div class="edu-card-icon"><i class="fas fa-bacterium"></i></div>
+        <h4>Apa itu Tuberkulosis?</h4>
+        <p>TBC adalah penyakit infeksi bakteri Mycobacterium tuberculosis yang menyerang paru-paru dan organ lain. Penularan melalui droplet udara saat penderita batuk atau bersin.</p>
+      </div>
+      <div class="edu-card">
+        <div class="edu-card-icon"><i class="fas fa-stethoscope"></i></div>
+        <h4>Gejala yang Perlu Diwaspadai</h4>
+        <p>Batuk ≥2 minggu, batuk berdarah, demam sore/malam, keringat malam berlebih, penurunan berat badan drastis, dan kelelahan kronis.</p>
+      </div>
+      <div class="edu-card">
+        <div class="edu-card-icon"><i class="fas fa-syringe"></i></div>
+        <h4>Pencegahan dengan Vaksin BCG</h4>
+        <p>Vaksin BCG melindungi bayi dan anak dari bentuk TBC berat. Diberikan segera setelah lahir sebagai bagian dari program imunisasi nasional.</p>
+      </div>
+      <div class="edu-card">
+        <div class="edu-card-icon"><i class="fas fa-pills"></i></div>
+        <h4>Pengobatan OAT Lengkap</h4>
+        <p>Pengobatan TBC membutuhkan 6–12 bulan dengan OAT. Kepatuhan penuh sangat penting untuk mencegah resistensi obat dan memastikan kesembuhan.</p>
+      </div>
+      <div class="edu-card">
+        <div class="edu-card-icon"><i class="fas fa-home"></i></div>
+        <h4>Etika Batuk & Lingkungan Sehat</h4>
+        <p>Tutup mulut saat batuk, pastikan ventilasi rumah memadai, jemur kasur secara rutin, dan hindari kepadatan hunian untuk mencegah penularan.</p>
+      </div>
+      <div class="edu-card">
+        <div class="edu-card-icon"><i class="fas fa-hospital"></i></div>
+        <h4>Layanan TBC Gratis</h4>
+        <p>Seluruh pengobatan TBC di Puskesmas dan RS pemerintah GRATIS ditanggung pemerintah. Segera periksa ke fasilitas kesehatan terdekat.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ MITRA ══ -->
+<section class="mitra-section">
+  <h3>Didukung & Bermitra dengan</h3>
+  <div class="mitra-logos">
+    <div class="mitra-logo-item">🏥 Kemenkes RI</div>
+    <div class="mitra-logo-item">🏛️ Dinkes Jawa Tengah</div>
+    <div class="mitra-logo-item">🌍 WHO Indonesia</div>
+    <div class="mitra-logo-item">🔬 RSUP Kariadi</div>
+    <div class="mitra-logo-item">🎓 Universitas Diponegoro</div>
+    <div class="mitra-logo-item">💊 BPJS Kesehatan</div>
+  </div>
+</section>
+
+<!-- ══ TENTANG ══ -->
+<section class="section about-section" id="tentang">
+  <div class="section-inner">
+    <div class="section-header">
+      <div class="section-tag">Tentang Kami</div>
+    </div>
+    <div class="about-grid">
+      <div class="about-img-wrap">
+        <div class="about-img-main">
+          <img src="{{ url_for('static', filename='attribute/tbcjateng.png') }}"
+               alt="TB Call Center Jawa Tengah"
+               onerror="this.parentElement.style.background='linear-gradient(135deg,#007A6B,#1565C0)';this.style.display='none'">
+        </div>
+        <div class="about-float">
+          <div class="big">2024</div>
+          <p>Platform TB Call Center Diluncurkan</p>
+        </div>
+      </div>
+      <div class="about-content">
+        <h2>Tentang Sistem TB Call Center Jawa Tengah</h2>
+        <p>TB Call Center adalah platform digital terintegrasi yang dikembangkan untuk mendukung program eliminasi Tuberkulosis di Provinsi Jawa Tengah. Platform ini menggabungkan kekuatan data epidemiologi, kecerdasan buatan (AI), dan layanan informasi kesehatan publik.</p>
+        <p>Dengan menggunakan model machine learning <strong>XGBoost</strong> dan interpretabilitas <strong>SHAP (SHapley Additive exPlanations)</strong>, sistem ini mampu menganalisis risiko pasien TBC secara individual dan memberikan rekomendasi klinis yang tepat sasaran.</p>
+        <div class="about-features">
+          <div class="about-feat">
+            <div class="about-feat-icon"><i class="fas fa-brain"></i></div>
+            <div>
+              <h5>AI-Powered Risk Assessment</h5>
+              <p>Model XGBoost + SHAP untuk prediksi risiko dan interpretasi faktor klinis pasien TBC secara transparan.</p>
+            </div>
+          </div>
+          <div class="about-feat">
+            <div class="about-feat-icon"><i class="fas fa-database"></i></div>
+            <div>
+              <h5>Manajemen Data Terpadu</h5>
+              <p>Sistem pencatatan dan pelaporan data pasien TBC yang terintegrasi dengan fasilitas kesehatan se-Jawa Tengah.</p>
+            </div>
+          </div>
+          <div class="about-feat">
+            <div class="about-feat-icon"><i class="fas fa-map-marked-alt"></i></div>
+            <div>
+              <h5>Geospasial & Referensi Faskes</h5>
+              <p>Rekomendasi klinik dan dokter spesialis terdekat berbasis lokasi untuk memudahkan akses layanan kesehatan.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ CTA ══ -->
+<section class="cta-section">
+  <h2>Mulai Perjalanan Menuju Kesembuhan</h2>
+  <p>Daftarkan diri Anda sebagai pasien TBC Jawa Tengah dan dapatkan analisis risiko personal berbasis AI serta rekomendasi klinik terdekat.</p>
+  <div class="cta-btns">
+    <a href="{{ url_for('patient_auth') }}" class="btn-white"><i class="fas fa-user-plus"></i> Daftar Sekarang – Gratis</a>
+    <a href="#edukasi" class="btn-outline" style="color:rgba(255,255,255,0.9)">Pelajari Lebih Lanjut</a>
+  </div>
+</section>
+
+<script>
+const T='#009688',T2='#26A69A',B='#1565C0',G='#388E3C',O='#E65100',R='#C62828';
+const months=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+const def={responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{font:{family:'Plus Jakarta Sans',size:11},color:'#4A5568'}}}};
+
+new Chart(document.getElementById('chartTren'),{type:'line',data:{labels:months,datasets:[{label:'2023',data:[4200,3900,4100,3800,4050,3750,4300,4100,3950,3700,3500,3850],borderColor:T,backgroundColor:'rgba(0,150,136,0.08)',tension:0.4,fill:true,pointRadius:4},{label:'2022',data:[4600,4350,4500,4200,4400,4100,4650,4450,4300,4050,3900,4200],borderColor:B,backgroundColor:'rgba(21,101,192,0.05)',tension:0.4,fill:true,pointRadius:4,borderDash:[5,3]}]},options:{...def,scales:{y:{grid:{color:'#EEF2F5'}},x:{grid:{display:false}}}}});
+
+new Chart(document.getElementById('chartUsia'),{type:'bar',data:{labels:['0-14','15-24','25-34','35-44','45-54','55-64','65+'],datasets:[{label:'Pasien',data:[2800,6500,9200,10400,8700,5900,3700],backgroundColor:[T,T2,'#26A69A',T,B,O,R],borderRadius:6}]},options:{...def,plugins:{legend:{display:false}},scales:{y:{grid:{color:'#EEF2F5'}},x:{grid:{display:false}}}}});
+
+new Chart(document.getElementById('chartOutcome'),{type:'doughnut',data:{labels:['Sembuh','Pengobatan Lengkap','Meninggal','Gagal','Default','Pindah'],datasets:[{data:[38400,3800,1980,980,1240,800],backgroundColor:[G,T,R,O,'#8D6E63','#78909C'],borderWidth:2,borderColor:'#fff'}]},options:{...def,cutout:'65%'}});
+
+new Chart(document.getElementById('chartJenis'),{type:'pie',data:{labels:['TBC Paru BTA+','TBC Paru BTA-','TBC Ekstra Paru'],datasets:[{data:[28500,11200,7500],backgroundColor:[T,B,G],borderWidth:2,borderColor:'#fff'}]},options:{...def}});
+
+new Chart(document.getElementById('chartKomorbid'),{type:'bar',data:{labels:['TBC-HIV','TBC-DM','TBC-Gizi Buruk','TBC MDR','TBC Anak'],datasets:[{label:'Kasus',data:[3210,4820,2140,2105,4200],backgroundColor:[R,O,G,B,T],borderRadius:6}]},options:{...def,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{grid:{color:'#EEF2F5'}},y:{grid:{display:false}}}}});
+
+new Chart(document.getElementById('chartCDR'),{type:'bar',data:{labels:['2021','2022','2023'],datasets:[{label:'Notifikasi',data:[51420,51520,47200],backgroundColor:T,borderRadius:6},{label:'Target',data:[75000,71000,60500],backgroundColor:'rgba(0,150,136,0.2)',borderRadius:6}]},options:{...def,scales:{y:{grid:{color:'#EEF2F5'}},x:{grid:{display:false}}}}});
+
+new Chart(document.getElementById('chartTSR'),{type:'line',data:{labels:['2019','2020','2021','2022','2023'],datasets:[{label:'TSR (%)',data:[82.4,80.1,85.1,87.3,89.4],borderColor:G,backgroundColor:'rgba(56,142,60,0.1)',tension:0.4,fill:true,pointRadius:5,pointBackgroundColor:G}]},options:{...def,scales:{y:{min:75,max:95,grid:{color:'#EEF2F5'}},x:{grid:{display:false}}}}});
+
+new Chart(document.getElementById('chartGender'),{type:'doughnut',data:{labels:['Laki-laki','Perempuan'],datasets:[{data:[29800,17400],backgroundColor:[B,'#E91E63'],borderWidth:2,borderColor:'#fff'}]},options:{...def,cutout:'70%'}});
+
+new Chart(document.getElementById('chartBiaya'),{type:'pie',data:{labels:['JKN/BPJS','Program Pemerintah','Mandiri','Donasi/NGO'],datasets:[{data:[38200,7400,1100,500],backgroundColor:[T,B,O,G],borderWidth:2,borderColor:'#fff'}]},options:{...def}});
+
+new Chart(document.getElementById('chartOAT'),{type:'bar',data:{labels:months,datasets:[{label:'Kepatuhan (%)',data:[84,86,88,87,89,91,90,92,91,93,92,94],backgroundColor:function(c){return c.raw>90?G:(c.raw>87?T:O)},borderRadius:4}]},options:{...def,plugins:{legend:{display:false}},scales:{y:{min:75,max:100,grid:{color:'#EEF2F5'}},x:{grid:{display:false}}}}});
+
+const yearData={2023:['47.2K','89.4%','76.8%','2.1K','4.2%'],2022:['51.5K','87.3%','72.3%','2.2K','5.0%'],2021:['51.4K','85.1%','68.2%','2.5K','5.4%']};
+function switchYear(y,el){
+  document.querySelectorAll('.year-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  if(!y) return;
+  yearData[y].forEach((v,i)=>{ document.getElementById('kpi'+(i+1)).textContent=v; });
+}
+</script>
+{% endblock %}

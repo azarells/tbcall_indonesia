@@ -1,0 +1,625 @@
+{% extends "base.html" %}
+{% block title %}Dashboard Tenaga Kesehatan – {{ hw.gelar }} {{ hw.nama }}{% endblock %}
+
+{% block extra_head %}
+<style>
+.dash-page   { background:var(--gray-50); min-height:calc(100vh - 70px); }
+.dash-layout { display:grid; grid-template-columns:250px 1fr; min-height:calc(100vh - 70px); }
+
+/* Sidebar */
+.sidebar {
+  background:linear-gradient(180deg,#00403A,#0D47A1);
+  padding:2rem 1.25rem; position:sticky; top:70px; height:calc(100vh - 70px); overflow-y:auto;
+}
+.sidebar-profile { text-align:center; padding-bottom:1.5rem; border-bottom:1px solid rgba(255,255,255,0.1); margin-bottom:1.5rem; }
+.sidebar-avatar {
+  width:72px; height:72px; background:var(--teal-500); border-radius:50%;
+  display:flex; align-items:center; justify-content:center; margin:0 auto 0.75rem;
+  font-size:1.75rem; font-weight:800; color:var(--white); border:3px solid rgba(255,255,255,0.2);
+}
+.sidebar-profile h3 { color:var(--white); font-size:0.92rem; font-weight:700; }
+.gelar-badge { display:inline-block; background:rgba(255,255,255,0.15); color:var(--teal-300); padding:0.2rem 0.75rem; border-radius:100px; font-size:0.72rem; font-weight:700; margin-top:0.35rem; }
+.sidebar-profile p { color:rgba(255,255,255,0.6); font-size:0.75rem; margin-top:0.25rem; }
+.sidebar-nav { display:flex; flex-direction:column; gap:0.25rem; }
+.sidebar-nav a {
+  display:flex; align-items:center; gap:0.75rem; color:rgba(255,255,255,0.7);
+  text-decoration:none; padding:0.75rem 1rem; border-radius:10px; font-size:0.88rem; font-weight:500; transition:all 0.2s;
+}
+.sidebar-nav a:hover, .sidebar-nav a.active { background:rgba(255,255,255,0.12); color:var(--white); }
+.sidebar-nav a i { width:18px; text-align:center; }
+.sidebar-nav hr { border-color:rgba(255,255,255,0.1); margin:0.5rem 0; }
+
+/* Main */
+.dash-main { padding:2rem 2.5rem; }
+.dash-header { margin-bottom:2rem; }
+.dash-header h1 { font-family:'Playfair Display',serif; font-size:1.75rem; color:var(--teal-900); }
+.dash-header p  { color:var(--gray-600); font-size:0.9rem; margin-top:0.25rem; }
+
+/* Tabs */
+.tab-nav { display:flex; gap:0.5rem; margin-bottom:2rem; border-bottom:2px solid var(--gray-200); padding-bottom:0; }
+.tab-nav-btn {
+  padding:0.75rem 1.5rem; border:none; background:none; font-family:inherit;
+  font-size:0.88rem; font-weight:600; color:var(--gray-600); cursor:pointer;
+  border-bottom:3px solid transparent; margin-bottom:-2px; transition:all 0.2s;
+  display:flex; align-items:center; gap:0.5rem; border-radius:8px 8px 0 0;
+}
+.tab-nav-btn:hover { color:var(--teal-700); background:var(--teal-50); }
+.tab-nav-btn.active { color:var(--teal-700); border-bottom-color:var(--teal-600); background:var(--teal-50); }
+.tab-content { display:none; }
+.tab-content.active { display:block; animation:fadeIn 0.25s ease; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+
+/* KPI Row */
+.kpi-row { display:grid; grid-template-columns:repeat(4,1fr); gap:1.25rem; margin-bottom:2rem; }
+.kpi-card { background:var(--white); border-radius:var(--radius); padding:1.25rem; box-shadow:var(--shadow-sm); display:flex; align-items:center; gap:1rem; }
+.kpi-icon { width:48px; height:48px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.2rem; }
+.s-teal   { background:var(--teal-100); color:var(--teal-700); }
+.s-blue   { background:#E3F2FD; color:var(--blue-500); }
+.s-green  { background:#E8F5E9; color:#2E7D32; }
+.s-orange { background:#FFF3E0; color:#E65100; }
+.kpi-card .val { font-size:1.6rem; font-weight:800; color:var(--teal-900); line-height:1; }
+.kpi-card .lbl { font-size:0.75rem; color:var(--gray-600); margin-top:0.2rem; }
+
+/* Card */
+.card { background:var(--white); border-radius:var(--radius); padding:2rem; box-shadow:var(--shadow-sm); margin-bottom:2rem; }
+.card-title    { font-size:1.05rem; font-weight:700; color:var(--teal-900); margin-bottom:0.25rem; }
+.card-subtitle { font-size:0.82rem; color:var(--gray-600); margin-bottom:1.5rem; }
+
+/* Form */
+.inp-grid { display:grid; grid-template-columns:1fr 1fr; gap:1.1rem; }
+.inp-grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:1.1rem; }
+.inp-group { display:flex; flex-direction:column; gap:0.35rem; }
+.inp-group.full { grid-column:1/-1; }
+.inp-label { font-size:0.78rem; font-weight:700; color:var(--teal-700); text-transform:uppercase; letter-spacing:0.5px; }
+.inp-input, .inp-select, .inp-textarea {
+  padding:0.7rem 1rem; border:2px solid var(--gray-200); border-radius:10px;
+  font-size:0.88rem; font-family:inherit; color:var(--gray-800);
+  transition:all 0.2s; background:var(--gray-50); resize:vertical;
+}
+.inp-input:focus, .inp-select:focus, .inp-textarea:focus { outline:none; border-color:var(--teal-500); background:var(--white); box-shadow:0 0 0 4px rgba(0,150,136,0.08); }
+.submit-btn {
+  background:linear-gradient(135deg,var(--teal-700),var(--teal-600)); color:var(--white);
+  border:none; border-radius:12px; padding:0.875rem 2rem; font-size:0.92rem; font-weight:700;
+  font-family:inherit; cursor:pointer; transition:all 0.25s;
+  display:flex; align-items:center; gap:0.5rem; margin-top:1.25rem;
+}
+.submit-btn:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(0,100,90,0.3); }
+.submit-btn.bpjs-btn { background:linear-gradient(135deg,#00558A,#007BBD); }
+.submit-btn.bpjs-btn:hover { box-shadow:0 8px 24px rgba(0,85,138,0.35); }
+
+/* ══ BPJS RUJUKAN STYLES ══ */
+.bpjs-header {
+  background:linear-gradient(135deg,#00558A 0%,#007BBD 50%,#00A651 100%);
+  border-radius:var(--radius); padding:2rem; margin-bottom:2rem;
+  display:flex; align-items:center; gap:2rem; position:relative; overflow:hidden;
+}
+.bpjs-header::before {
+  content:''; position:absolute; right:-30px; top:-30px;
+  width:160px; height:160px; border-radius:50%;
+  background:rgba(255,255,255,0.06);
+}
+.bpjs-header::after {
+  content:''; position:absolute; right:60px; bottom:-40px;
+  width:100px; height:100px; border-radius:50%;
+  background:rgba(255,255,255,0.04);
+}
+.bpjs-logo-wrap {
+  width:80px; height:80px; background:var(--white); border-radius:16px;
+  display:flex; align-items:center; justify-content:center;
+  box-shadow:0 4px 20px rgba(0,0,0,0.2); flex-shrink:0; overflow:hidden; padding:6px;
+}
+.bpjs-logo-wrap img { width:100%; height:100%; object-fit:contain; }
+.bpjs-header-text h2 { font-family:'Playfair Display',serif; font-size:1.5rem; color:var(--white); margin-bottom:0.35rem; }
+.bpjs-header-text p  { font-size:0.85rem; color:rgba(255,255,255,0.82); line-height:1.6; }
+.bpjs-stats { display:flex; gap:1.5rem; margin-left:auto; position:relative; z-index:1; }
+.bpjs-stat { text-align:center; background:rgba(255,255,255,0.12); border-radius:12px; padding:0.875rem 1.25rem; }
+.bpjs-stat .num { font-size:1.8rem; font-weight:800; color:var(--white); line-height:1; }
+.bpjs-stat .lbl { font-size:0.72rem; color:rgba(255,255,255,0.75); margin-top:0.2rem; }
+
+/* Rujukan Form Card */
+.rujukan-form-card {
+  background:var(--white); border-radius:var(--radius); padding:2rem;
+  box-shadow:var(--shadow-sm); margin-bottom:2rem;
+  border-top:4px solid #007BBD;
+}
+.form-section-title {
+  font-size:0.82rem; font-weight:800; color:#00558A; text-transform:uppercase;
+  letter-spacing:0.8px; margin:1.5rem 0 1rem; padding-bottom:0.5rem;
+  border-bottom:1px solid #E3F2FD; display:flex; align-items:center; gap:0.5rem;
+}
+.form-section-title:first-child { margin-top:0; }
+
+/* Keparahan badges */
+.keparahan-radio { display:flex; gap:0.75rem; flex-wrap:wrap; }
+.keparahan-opt {
+  display:flex; align-items:center; gap:0.5rem; padding:0.5rem 1rem;
+  border:2px solid var(--gray-200); border-radius:100px; cursor:pointer;
+  font-size:0.82rem; font-weight:600; transition:all 0.2s;
+}
+.keparahan-opt input { display:none; }
+.keparahan-opt.ringan:has(input:checked)  { border-color:#2E7D32; background:#E8F5E9; color:#2E7D32; }
+.keparahan-opt.sedang:has(input:checked)  { border-color:#E65100; background:#FFF3E0; color:#E65100; }
+.keparahan-opt.berat:has(input:checked)   { border-color:#C62828; background:#FFEBEE; color:#C62828; }
+.keparahan-opt.kritis:has(input:checked)  { border-color:#4A148C; background:#EDE7F6; color:#4A148C; }
+
+/* Rujukan list cards */
+.rujukan-list { display:flex; flex-direction:column; gap:1.25rem; }
+.rujukan-card {
+  background:var(--white); border-radius:var(--radius); box-shadow:var(--shadow-sm);
+  overflow:hidden; border:1px solid var(--gray-200); transition:all 0.25s;
+}
+.rujukan-card:hover { box-shadow:var(--shadow-md); transform:translateY(-2px); }
+.rujukan-card-header {
+  background:linear-gradient(135deg,#00558A,#007BBD);
+  padding:1rem 1.5rem; display:flex; align-items:center; justify-content:space-between;
+}
+.rujukan-no { font-size:0.85rem; font-weight:800; color:var(--white); letter-spacing:0.5px; }
+.rujukan-tgl { font-size:0.75rem; color:rgba(255,255,255,0.75); }
+.status-badge { padding:0.25rem 0.875rem; border-radius:100px; font-size:0.72rem; font-weight:800; text-transform:uppercase; }
+.status-aktif    { background:rgba(255,255,255,0.9); color:#00558A; }
+.status-digunakan{ background:#E8F5E9; color:#2E7D32; }
+.status-expired  { background:#FFEBEE; color:#C62828; }
+.status-dibatalkan{ background:var(--gray-100); color:var(--gray-600); }
+.rujukan-card-body { padding:1.25rem 1.5rem; }
+.rujukan-body-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:1rem; }
+.rujukan-field-label { font-size:0.7rem; font-weight:700; color:#00558A; text-transform:uppercase; letter-spacing:0.4px; }
+.rujukan-field-val   { font-size:0.88rem; color:var(--gray-800); margin-top:0.15rem; font-weight:500; }
+.rujukan-card-footer { padding:0.875rem 1.5rem; background:var(--gray-50); border-top:1px solid var(--gray-200); display:flex; align-items:center; justify-content:space-between; gap:1rem; }
+.keparahan-tag { padding:0.2rem 0.75rem; border-radius:100px; font-size:0.72rem; font-weight:700; }
+.tag-ringan  { background:#E8F5E9; color:#2E7D32; }
+.tag-sedang  { background:#FFF3E0; color:#E65100; }
+.tag-berat   { background:#FFEBEE; color:#C62828; }
+.tag-kritis  { background:#EDE7F6; color:#4A148C; }
+
+/* Schedule table */
+.sched-table { width:100%; border-collapse:collapse; font-size:0.83rem; }
+.sched-table thead tr { background:var(--teal-800); color:var(--white); }
+.sched-table th { padding:0.75rem 1rem; text-align:left; font-size:0.78rem; font-weight:700; }
+.sched-table tbody tr { border-bottom:1px solid var(--gray-100); transition:background 0.15s; }
+.sched-table tbody tr:hover { background:var(--teal-50); }
+.sched-table td { padding:0.75rem 1rem; }
+.badge-waktu { display:inline-block; padding:0.2rem 0.6rem; border-radius:100px; font-size:0.72rem; font-weight:700; }
+.w-pagi   { background:#FFF9C4; color:#F57F17; }
+.w-siang  { background:#E3F2FD; color:#1565C0; }
+.w-sore   { background:#FCE4EC; color:#AD1457; }
+.w-malam  { background:#EDE7F6; color:#4527A0; }
+.compliance-bar  { background:var(--gray-200); border-radius:100px; height:6px; margin-top:4px; }
+.compliance-fill { height:100%; border-radius:100px; }
+
+@media(max-width:1024px) {
+  .dash-layout { grid-template-columns:1fr; }
+  .sidebar { position:static; height:auto; }
+  .kpi-row { grid-template-columns:1fr 1fr; }
+  .inp-grid, .inp-grid-3 { grid-template-columns:1fr; }
+  .rujukan-body-grid { grid-template-columns:1fr 1fr; }
+  .bpjs-header { flex-wrap:wrap; }
+  .bpjs-stats { margin-left:0; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dash-page">
+  <div class="dash-layout">
+
+    <aside class="sidebar">
+      <div class="sidebar-profile">
+        <div class="sidebar-avatar">{{ hw.nama[0].upper() }}</div>
+        <h3>{{ hw.nama }}</h3>
+        <div class="gelar-badge">{{ hw.gelar }}</div>
+        <p>{{ hw.nama_instansi }}</p>
+        <p style="margin-top:0.2rem">
+          <span style="background:rgba(255,255,255,0.1);padding:0.15rem 0.5rem;border-radius:100px;font-size:0.7rem">
+            {{ '🏛️ Negeri' if hw.jenis_instansi == 'negeri' else '🏢 Swasta' }}
+          </span>
+        </p>
+      </div>
+      <nav class="sidebar-nav">
+        <a href="#" onclick="switchTab('jadwal'); return false;" id="nav-jadwal" class="active"><i class="fas fa-pills"></i> Jadwal Obat</a>
+        <a href="#" onclick="switchTab('rujukan'); return false;" id="nav-rujukan"><i class="fas fa-file-medical-alt"></i> Rujukan BPJS</a>
+        <a href="#" onclick="switchTab('kepatuhan'); return false;" id="nav-kepatuhan"><i class="fas fa-chart-bar"></i> Kepatuhan Pasien</a>
+        <hr>
+        <a href="{{ url_for('logout') }}" style="color:#EF9A9A"><i class="fas fa-sign-out-alt"></i> Keluar</a>
+      </nav>
+    </aside>
+
+    <main class="dash-main">
+
+      <div class="dash-header">
+        <h1>Dashboard Tenaga Kesehatan</h1>
+        <p>Selamat datang, <strong>{{ hw.gelar }} {{ hw.nama }}</strong> — STR: {{ hw.no_str }}</p>
+      </div>
+
+      <div class="kpi-row">
+        <div class="kpi-card">
+          <div class="kpi-icon s-teal"><i class="fas fa-users"></i></div>
+          <div><div class="val">{{ patients|length }}</div><div class="lbl">Total Pasien</div></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon s-blue"><i class="fas fa-pills"></i></div>
+          <div><div class="val">{{ schedules|length }}</div><div class="lbl">Jadwal Obat Aktif</div></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon s-orange"><i class="fas fa-file-medical-alt"></i></div>
+          <div><div class="val">{{ referrals|length }}</div><div class="lbl">Total Rujukan</div></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon s-green"><i class="fas fa-check-circle"></i></div>
+          <div><div class="val">{{ referrals|selectattr('status','equalto','Aktif')|list|length if referrals else 0 }}</div><div class="lbl">Rujukan Aktif</div></div>
+        </div>
+      </div>
+
+      <div class="tab-nav">
+        <button class="tab-nav-btn active" id="tab-jadwal" onclick="switchTab('jadwal')">
+          <i class="fas fa-pills"></i> Jadwal Obat
+        </button>
+        <button class="tab-nav-btn" id="tab-rujukan" onclick="switchTab('rujukan')">
+          <i class="fas fa-file-medical-alt"></i> Rujukan BPJS
+          {% set aktif_count = referrals|selectattr('status','equalto','Aktif')|list|length if referrals else 0 %}
+          {% if aktif_count > 0 %}
+          <span style="background:#007BBD;color:white;border-radius:100px;padding:0.1rem 0.5rem;font-size:0.7rem;margin-left:0.25rem">{{ aktif_count }}</span>
+          {% endif %}
+        </button>
+        <button class="tab-nav-btn" id="tab-kepatuhan" onclick="switchTab('kepatuhan')">
+          <i class="fas fa-chart-bar"></i> Kepatuhan Pasien
+        </button>
+      </div>
+
+      <div class="tab-content active" id="content-jadwal">
+        <div class="card">
+          <div class="card-title"><i class="fas fa-plus-circle" style="color:var(--teal-600)"></i> Tambah Jadwal Obat Pasien</div>
+          <div class="card-subtitle">Tentukan jadwal minum obat harian untuk pasien</div>
+          <form method="POST" action="{{ url_for('nakes_dash') }}">
+            <input type="hidden" name="action" value="add_schedule">
+            <div class="inp-grid">
+              <div class="inp-group full">
+                <label class="inp-label">Pilih Pasien</label>
+                <select name="patient_id" class="inp-select" required>
+                  <option value="">-- Pilih pasien --</option>
+                  {% for p in patients %}
+                  <option value="{{ p.id }}">{{ p.nama }} (NIK: {{ p.nik }})</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="inp-group">
+                <label class="inp-label">Nama Obat</label>
+                <input type="text" name="nama_obat" class="inp-input" placeholder="Rifampisin / Isoniazid / dll." required>
+              </div>
+              <div class="inp-group">
+                <label class="inp-label">Dosis</label>
+                <input type="text" name="dosis" class="inp-input" placeholder="1 tablet / 150mg" required>
+              </div>
+              <div class="inp-group">
+                <label class="inp-label">Waktu Minum</label>
+                <select name="waktu_minum" class="inp-select" required>
+                  <option value="">-- Pilih --</option>
+                  <option value="Pagi">🌅 Pagi</option>
+                  <option value="Siang">☀️ Siang</option>
+                  <option value="Sore">🌤️ Sore</option>
+                  <option value="Malam">🌙 Malam</option>
+                  <option value="Sebelum Tidur">😴 Sebelum Tidur</option>
+                </select>
+              </div>
+              <div class="inp-group">
+                <label class="inp-label">Tanggal Mulai</label>
+                <input type="date" name="tanggal_mulai" class="inp-input" required>
+              </div>
+              <div class="inp-group">
+                <label class="inp-label">Tanggal Selesai (opsional)</label>
+                <input type="date" name="tanggal_selesai" class="inp-input">
+              </div>
+              <div class="inp-group full">
+                <label class="inp-label">Catatan untuk Pasien</label>
+                <textarea name="catatan" class="inp-textarea" rows="2" placeholder="Diminum setelah makan..."></textarea>
+              </div>
+            </div>
+            <button type="submit" class="submit-btn"><i class="fas fa-save"></i> Simpan Jadwal</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><i class="fas fa-list-alt" style="color:var(--teal-600)"></i> Riwayat Jadwal Obat</div>
+          <div style="overflow-x:auto">
+          <table class="sched-table">
+            <thead><tr><th>Pasien</th><th>Nama Obat</th><th>Dosis</th><th>Waktu</th><th>Tgl Mulai</th><th>Tgl Selesai</th><th>Status</th></tr></thead>
+            <tbody>
+              {% for s in schedules %}
+              <tr>
+                <td><strong>{{ s.patient.nama }}</strong></td>
+                <td>{{ s.nama_obat }}</td>
+                <td>{{ s.dosis }}</td>
+                <td>
+                  <span class="badge-waktu {% if 'Pagi' in s.waktu_minum %}w-pagi{% elif 'Siang' in s.waktu_minum %}w-siang{% elif 'Sore' in s.waktu_minum %}w-sore{% else %}w-malam{% endif %}">
+                    {{ s.waktu_minum }}
+                  </span>
+                </td>
+                <td>{{ s.tanggal_mulai.strftime('%d/%m/%Y') }}</td>
+                <td>{{ s.tanggal_selesai.strftime('%d/%m/%Y') if s.tanggal_selesai else '–' }}</td>
+                <td><span style="background:{% if s.is_active %}#E8F5E9;color:#2E7D32{% else %}#EEF2F5;color:#4A5568{% endif %};padding:0.2rem 0.6rem;border-radius:100px;font-size:0.72rem;font-weight:700">{{ 'Aktif' if s.is_active else 'Selesai' }}</span></td>
+              </tr>
+              {% else %}
+              <tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--gray-600)">Belum ada jadwal obat</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-content" id="content-rujukan">
+
+        <div class="bpjs-header">
+          <div class="bpjs-logo-wrap">
+            <img src="{{ url_for('static', filename='attribute/logobpjs.png') }}"
+                 alt="BPJS Kesehatan"
+                 onerror="this.parentElement.innerHTML='<i class=\'fas fa-shield-alt\' style=\'font-size:2rem;color:#007BBD\'></i>'">
+          </div>
+          <div class="bpjs-header-text">
+            <h2>Manajemen Surat Rujukan BPJS</h2>
+            <p>Buat dan kelola surat rujukan pasien dari FKTP ke Fasilitas Kesehatan Rujukan Tingkat Lanjut (FKRTL).<br>Rujukan berlaku 30 hari sejak tanggal diterbitkan.</p>
+          </div>
+          <div class="bpjs-stats">
+            <div class="bpjs-stat">
+              <div class="num">{{ referrals|length }}</div>
+              <div class="lbl">Total Rujukan</div>
+            </div>
+            <div class="bpjs-stat">
+              <div class="num">{{ referrals|selectattr('status','equalto','Aktif')|list|length if referrals else 0 }}</div>
+              <div class="lbl">Aktif</div>
+            </div>
+            <div class="bpjs-stat">
+              <div class="num">{{ referrals|selectattr('status','equalto','Digunakan')|list|length if referrals else 0 }}</div>
+              <div class="lbl">Digunakan</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="rujukan-form-card">
+          <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1.5rem">
+            <div style="width:44px;height:44px;background:#E3F2FD;border-radius:12px;display:flex;align-items:center;justify-content:center">
+              <i class="fas fa-file-medical-alt" style="color:#007BBD;font-size:1.1rem"></i>
+            </div>
+            <div>
+              <div style="font-size:1rem;font-weight:700;color:#00558A">Buat Surat Rujukan Baru</div>
+              <div style="font-size:0.8rem;color:var(--gray-600)">Nomor rujukan akan digenerate otomatis oleh sistem</div>
+            </div>
+          </div>
+
+          <form method="POST" action="{{ url_for('nakes_dash') }}">
+            <input type="hidden" name="action" value="add_referral">
+
+            <div class="form-section-title"><i class="fas fa-user-injured"></i> Data Pasien</div>
+            <div class="inp-grid">
+              <div class="inp-group">
+                <label class="inp-label">Pilih Pasien</label>
+                <select name="patient_id" class="inp-select" required>
+                  <option value="">-- Pilih pasien --</option>
+                  {% for p in patients %}
+                  <option value="{{ p.id }}">{{ p.nama }} — NIK {{ p.nik }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="inp-group">
+                <label class="inp-label">No. BPJS Pasien</label>
+                <input type="text" name="no_bpjs_pasien" class="inp-input" placeholder="0000-0000-0000-0000">
+              </div>
+              <div class="inp-group">
+                <label class="inp-label">Jenis Peserta BPJS</label>
+                <select name="jenis_peserta" class="inp-select">
+                  <option value="">-- Pilih --</option>
+                  <option value="PBI APBN">PBI APBN (Penerima Bantuan Iuran)</option>
+                  <option value="PBI APBD">PBI APBD</option>
+                  <option value="PPU">PPU (Pekerja Penerima Upah)</option>
+                  <option value="PBPU">PBPU (Pekerja Bukan Penerima Upah)</option>
+                  <option value="BP">BP (Bukan Pekerja)</option>
+                </select>
+              </div>
+              <div class="inp-group">
+                <label class="inp-label">Tanggal Rujukan</label>
+                <input type="date" name="tgl_rujukan" class="inp-input" required>
+              </div>
+            </div>
+
+            <div class="form-section-title"><i class="fas fa-stethoscope"></i> Diagnosa & Klinis</div>
+            <div class="inp-grid">
+              <div class="inp-group">
+                <label class="inp-label">Diagnosa Utama</label>
+                <input type="text" name="diagnosa_utama" class="inp-input" placeholder="Tuberkulosis Spondilitis / TBC Paru / dll." required>
+              </div>
+              <div class="inp-group">
+                <label class="inp-label">Kode ICD-10</label>
+                <input type="text" name="kode_icd" class="inp-input" placeholder="A15.0 / A18.0 / M49.0">
+              </div>
+              <div class="inp-group full">
+                <label class="inp-label">Tingkat Keparahan</label>
+                <div class="keparahan-radio">
+                  <label class="keparahan-opt ringan"><input type="radio" name="tingkat_keparahan" value="Ringan" required> 🟢 Ringan</label>
+                  <label class="keparahan-opt sedang"><input type="radio" name="tingkat_keparahan" value="Sedang"> 🟡 Sedang</label>
+                  <label class="keparahan-opt berat"><input type="radio" name="tingkat_keparahan" value="Berat"> 🔴 Berat</label>
+                  <label class="keparahan-opt kritis"><input type="radio" name="tingkat_keparahan" value="Kritis"> 🟣 Kritis</label>
+                </div>
+              </div>
+              <div class="inp-group full">
+                <label class="inp-label">Alasan Rujukan</label>
+                <textarea name="alasan_rujukan" class="inp-textarea" rows="3" placeholder="Jelaskan alasan medis mengapa pasien perlu dirujuk ke fasilitas yang lebih tinggi..." required></textarea>
+              </div>
+            </div>
+
+            <div class="form-section-title"><i class="fas fa-hospital"></i> Fasilitas Kesehatan Tujuan</div>
+            <div class="inp-grid-3">
+              <div class="inp-group">
+                <label class="inp-label">Nama RS Tujuan</label>
+                <input type="text" name="nama_rs_tujuan" class="inp-input" placeholder="RSUP Dr. Kariadi..." required>
+              </div>
+              <div class="inp-group">
+                <label class="inp-label">Poli / Departemen Tujuan</label>
+                <select name="poli_tujuan" class="inp-select" required>
+                  <option value="">-- Pilih Poli --</option>
+                  <option value="Poli Paru">Poli Paru</option>
+                  <option value="Poli Bedah Ortopedi">Poli Bedah Ortopedi</option>
+                  <option value="Poli Penyakit Dalam">Poli Penyakit Dalam</option>
+                  <option value="Poli Neurologi">Poli Neurologi</option>
+                  <option value="Poli Anak">Poli Anak</option>
+                  <option value="Poli THT">Poli THT</option>
+                  <option value="Poli Mata">Poli Mata</option>
+                  <option value="Poli Kulit & Kelamin">Poli Kulit & Kelamin</option>
+                  <option value="ICU / HCU">ICU / HCU</option>
+                  <option value="IGD">IGD</option>
+                </select>
+              </div>
+              <div class="inp-group">
+                <label class="inp-label">Kota RS</label>
+                <input type="text" name="kota_rs" class="inp-input" placeholder="Semarang / Solo / dll." required>
+              </div>
+            </div>
+
+            <div class="form-section-title"><i class="fas fa-notes-medical"></i> Catatan Tambahan</div>
+            <textarea name="catatan_dokter" class="inp-textarea" rows="3" style="width:100%" placeholder="Catatan klinis tambahan, riwayat pengobatan saat ini, atau instruksi khusus untuk dokter di RS tujuan..."></textarea>
+
+            <button type="submit" class="submit-btn bpjs-btn" style="margin-top:1.5rem">
+              <img src="{{ url_for('static', filename='attribute/logobpjs.png') }}" style="width:20px;height:20px;object-fit:contain;border-radius:4px" onerror="this.style.display='none'">
+              Buat Surat Rujukan BPJS
+            </button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-title" style="margin-bottom:0.25rem">
+            <i class="fas fa-list-alt" style="color:#007BBD"></i> Riwayat Surat Rujukan
+          </div>
+          <div class="card-subtitle">Semua surat rujukan yang telah Anda buat</div>
+
+          {% if referrals %}
+          <div class="rujukan-list">
+            {% for r in referrals %}
+            <div class="rujukan-card">
+              <div class="rujukan-card-header">
+                <div>
+                  <div class="rujukan-no">📋 {{ r.no_rujukan|default('Belum Di-generate', true) }}</div>
+                  <div class="rujukan-tgl">Dibuat {{ r.tgl_rujukan.strftime('%d %B %Y') if r.tgl_rujukan else r.tanggal.strftime('%d %B %Y') }}</div>
+                </div>
+                <span class="status-badge status-{{ (r.status|default('Aktif', true))|lower|replace(' ','') }}">{{ r.status|default('Aktif', true) }}</span>
+              </div>
+              <div class="rujukan-card-body">
+                <div class="rujukan-body-grid">
+                  <div>
+                    <div class="rujukan-field-label">Pasien</div>
+                    <div class="rujukan-field-val">{{ r.patient.nama }}</div>
+                    {% if r.no_bpjs_pasien %}
+                    <div style="font-size:0.75rem;color:var(--gray-600)">BPJS: {{ r.no_bpjs_pasien }}</div>
+                    {% endif %}
+                  </div>
+                  <div>
+                    <div class="rujukan-field-label">Diagnosa</div>
+                    <div class="rujukan-field-val">{{ r.diagnosa_utama|default(r.diagnosis, true) }}</div>
+                    {% if r.kode_icd %}
+                    <div style="font-size:0.75rem;color:var(--gray-600)">ICD-10: {{ r.kode_icd }}</div>
+                    {% endif %}
+                  </div>
+                  <div>
+                    <div class="rujukan-field-label">RS Tujuan</div>
+                    <div class="rujukan-field-val">{{ r.nama_rs_tujuan|default(r.rs_tujuan, true) }}</div>
+                    <div style="font-size:0.75rem;color:var(--gray-600)">{{ r.poli_tujuan|default('Poli Umum') }} · {{ r.kota_rs|default('-') }}</div>
+                  </div>
+                </div>
+                {% if r.alasan_rujukan or r.alasan %}
+                <div style="margin-top:0.875rem;padding:0.75rem 1rem;background:#F0F8FF;border-radius:8px;border-left:3px solid #007BBD">
+                  <div style="font-size:0.72rem;font-weight:700;color:#00558A;text-transform:uppercase;margin-bottom:0.25rem">Alasan Rujukan</div>
+                  <div style="font-size:0.82rem;color:var(--gray-700)">{{ r.alasan_rujukan|default(r.alasan, true) }}</div>
+                </div>
+                {% endif %}
+              </div>
+              <div class="rujukan-card-footer">
+                <span class="keparahan-tag tag-{{ (r.tingkat_keparahan|default('Sedang', true))|lower }}">
+                  {{ r.tingkat_keparahan|default('Sedang', true) }}
+                </span>
+                <div style="display:flex;gap:0.5rem">
+                  <form method="POST" action="{{ url_for('nakes_dash') }}" style="display:inline">
+                    <input type="hidden" name="action" value="update_referral_status">
+                    <input type="hidden" name="referral_id" value="{{ r.id }}">
+                    <select name="status" class="filter-select" style="font-size:0.78rem;padding:0.3rem 0.6rem" onchange="this.form.submit()">
+                      <option value="Aktif"      {% if (r.status|default('Aktif'))=='Aktif' %}selected{% endif %}>Aktif</option>
+                      <option value="Digunakan"  {% if r.status=='Digunakan' %}selected{% endif %}>Digunakan</option>
+                      <option value="Expired"    {% if r.status=='Expired' %}selected{% endif %}>Expired</option>
+                      <option value="Dibatalkan" {% if r.status=='Dibatalkan' %}selected{% endif %}>Dibatalkan</option>
+                    </select>
+                  </form>
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div style="text-align:center;padding:3rem;background:#F0F8FF;border-radius:var(--radius);border:2px dashed #B3D9F0">
+            <img src="{{ url_for('static', filename='attribute/logobpjs.png') }}" style="width:60px;opacity:0.4;margin-bottom:1rem" onerror="this.style.display='none'">
+            <p style="font-weight:600;color:#00558A;margin-bottom:0.5rem">Belum Ada Surat Rujukan</p>
+            <p style="font-size:0.85rem;color:var(--gray-600)">Buat surat rujukan pertama menggunakan form di atas.</p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="tab-content" id="content-kepatuhan">
+        <div class="card">
+          <div class="card-title"><i class="fas fa-chart-bar" style="color:var(--teal-600)"></i> Ringkasan Kepatuhan Pasien</div>
+          <div class="card-subtitle">Statistik konsumsi obat harian pasien yang Anda tangani</div>
+          
+          <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:1.25rem;">
+            {% for s in schedules %}
+            {% set logs = s.logs %}
+            {% set total = logs|length %}
+            {% set consumed = logs|selectattr('is_consumed', 'equalto', True)|list|length %}
+            {% set pct = ((consumed / total * 100)|round|int) if total > 0 else 0 %}
+            <div style="background:var(--teal-50);border:1px solid var(--teal-200);border-radius:12px;padding:1.25rem">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:0.75rem">
+                <div>
+                  <div style="font-weight:700;font-size:0.9rem;color:var(--teal-900)">{{ s.patient.nama }}</div>
+                  <div style="font-size:0.75rem;color:var(--teal-700)">{{ s.nama_obat }} – {{ s.waktu_minum }}</div>
+                </div>
+                <span style="font-size:1.1rem;font-weight:800;color:{% if pct>=80 %}#2E7D32{% elif pct>=50 %}#E65100{% else %}#C62828{% endif %}">{{ pct }}%</span>
+              </div>
+              <div class="compliance-bar">
+                <div class="compliance-fill" style="width:{{ pct }}%;background:{% if pct>=80 %}#66BB6A{% elif pct>=50 %}#FFA726{% else %}#EF5350{% endif %}"></div>
+              </div>
+              <div style="font-size:0.7rem; color:var(--gray-600); margin-top:0.5rem; text-align:right;">
+                {{ consumed }} dari {{ total }} hari diminum
+              </div>
+            </div>
+            {% else %}
+            <div style="grid-column:1/-1;text-align:center;padding:2rem;color:var(--gray-600)">
+              <i class="fas fa-history" style="font-size:2rem; color:var(--gray-300); margin-bottom:1rem; display:block"></i>
+              Belum ada data kepatuhan (pasien belum mencatat konsumsi).
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<script>
+// Logic JavaScript untuk mengganti Tab
+function switchTab(tabId) {
+  // 1. Sembunyikan semua tab konten
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  
+  // 2. Hilangkan status "active" pada tombol tab atas dan sidebar navigasi
+  document.querySelectorAll('.tab-nav-btn').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.sidebar-nav a').forEach(el => el.classList.remove('active'));
+  
+  // 3. Tampilkan tab konten yang dipilih
+  const contentEl = document.getElementById('content-' + tabId);
+  if(contentEl) contentEl.classList.add('active');
+  
+  // 4. Jadikan tombol tab yang ditekan menjadi "active"
+  const navBtn = document.getElementById('tab-' + tabId);
+  if(navBtn) navBtn.classList.add('active');
+  
+  // 5. Jadikan menu sidebar menjadi "active"
+  const sidebarBtn = document.getElementById('nav-' + tabId);
+  if(sidebarBtn) sidebarBtn.classList.add('active');
+}
+</script>
+{% endblock %}

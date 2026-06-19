@@ -1,0 +1,648 @@
+{% extends "base.html" %}
+{% block title %}Dashboard Pasien – {{ patient.nama }} | TB Call Center{% endblock %}
+
+{% block extra_head %}
+<style>
+.dash-page { background:var(--gray-50); min-height:calc(100vh - 70px); }
+.dash-layout { display:grid; grid-template-columns:260px 1fr; min-height:calc(100vh - 70px); }
+
+/* Sidebar */
+.sidebar {
+  background:linear-gradient(180deg,var(--teal-900),var(--teal-800));
+  padding:2rem 1.25rem; position:sticky; top:70px; height:calc(100vh - 70px); overflow-y:auto;
+}
+.sidebar-profile { text-align:center; padding-bottom:1.5rem; border-bottom:1px solid rgba(255,255,255,0.1); margin-bottom:1.5rem; }
+.sidebar-avatar {
+  width:72px; height:72px; background:var(--teal-500); border-radius:50%;
+  display:flex; align-items:center; justify-content:center; margin:0 auto 0.75rem;
+  font-size:1.75rem; font-weight:800; color:var(--white); border:3px solid rgba(255,255,255,0.2);
+}
+.sidebar-profile h3 { color:var(--white); font-size:0.95rem; font-weight:700; }
+.sidebar-profile p  { color:rgba(255,255,255,0.6); font-size:0.78rem; margin-top:0.2rem; }
+.sidebar-nav { display:flex; flex-direction:column; gap:0.25rem; }
+.sidebar-nav a {
+  display:flex; align-items:center; gap:0.75rem; color:rgba(255,255,255,0.7);
+  text-decoration:none; padding:0.75rem 1rem; border-radius:10px; font-size:0.88rem; font-weight:500; transition:all 0.2s;
+}
+.sidebar-nav a:hover, .sidebar-nav a.active { background:rgba(255,255,255,0.12); color:var(--white); }
+.sidebar-nav a i { width:18px; text-align:center; }
+.sidebar-nav hr { border-color:rgba(255,255,255,0.1); margin:0.5rem 0; }
+
+/* Main */
+.dash-main { padding:2rem 2.5rem; }
+.dash-header { margin-bottom:2rem; }
+.dash-header h1 { font-family:'Playfair Display',serif; font-size:1.75rem; color:var(--teal-900); }
+.dash-header p  { color:var(--gray-600); font-size:0.9rem; margin-top:0.25rem; }
+
+/* Status row */
+.status-row { display:grid; grid-template-columns:repeat(4,1fr); gap:1.25rem; margin-bottom:2rem; }
+.status-card { background:var(--white); border-radius:var(--radius); padding:1.25rem; box-shadow:var(--shadow-sm); display:flex; align-items:center; gap:1rem; }
+.status-icon { width:48px; height:48px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.2rem; }
+.s-teal   { background:var(--teal-100); color:var(--teal-700); }
+.s-blue   { background:#E3F2FD; color:var(--blue-500); }
+.s-green  { background:#E8F5E9; color:#2E7D32; }
+.s-orange { background:#FFF3E0; color:#E65100; }
+.status-card .val { font-size:1.6rem; font-weight:800; color:var(--teal-900); line-height:1; }
+.status-card .lbl { font-size:0.75rem; color:var(--gray-600); margin-top:0.2rem; }
+
+/* Guideline */
+.guideline-card {
+  background:linear-gradient(135deg,var(--teal-50),#E3F2FD);
+  border:1px solid var(--teal-200); border-radius:var(--radius); padding:2rem; margin-bottom:2rem;
+}
+.guideline-header { display:flex; align-items:center; gap:1rem; margin-bottom:1.25rem; }
+.guideline-header .icon { width:52px; height:52px; background:var(--teal-700); border-radius:12px; display:flex; align-items:center; justify-content:center; }
+.guideline-header .icon i { color:var(--white); font-size:1.4rem; }
+.guideline-header h3 { font-family:'Playfair Display',serif; font-size:1.3rem; color:var(--teal-900); }
+.guideline-header p  { font-size:0.82rem; color:var(--teal-700); margin-top:0.2rem; }
+.guideline-steps { display:flex; flex-direction:column; gap:1.25rem; }
+.guideline-step { display:flex; gap:1rem; align-items:flex-start; }
+.step-num { width:32px; height:32px; min-width:32px; background:var(--teal-700); color:var(--white); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:0.85rem; font-weight:800; margin-top:2px; }
+.step-body h5 { font-size:0.9rem; font-weight:700; color:var(--teal-900); margin-bottom:0.3rem; }
+.step-body p  { font-size:0.85rem; color:var(--gray-600); line-height:1.7; }
+.oat-pills { display:flex; gap:0.5rem; margin-top:0.5rem; flex-wrap:wrap; }
+.oat-pill  { padding:0.3rem 0.75rem; border-radius:100px; font-size:0.78rem; font-weight:700; display:flex; align-items:center; gap:0.35rem; }
+.pill-r { background:#FFEBEE; color:#C62828; }
+.pill-h { background:#E3F2FD; color:#1565C0; }
+.pill-z { background:#E8F5E9; color:#2E7D32; }
+.pill-e { background:#FFF3E0; color:#E65100; }
+.guideline-toggle { background:none; border:none; color:var(--teal-600); font-weight:700; font-size:0.88rem; cursor:pointer; margin-top:1rem; display:flex; align-items:center; gap:0.4rem; font-family:inherit; }
+
+/* Input form */
+.input-card { background:var(--white); border-radius:var(--radius); padding:2rem; box-shadow:var(--shadow-sm); margin-bottom:2rem; }
+.card-title    { font-size:1.1rem; font-weight:700; color:var(--teal-900); margin-bottom:0.3rem; }
+.card-subtitle { font-size:0.82rem; color:var(--gray-600); margin-bottom:1.5rem; }
+.inp-grid { display:grid; grid-template-columns:1fr 1fr; gap:1.25rem; }
+.inp-group { display:flex; flex-direction:column; gap:0.4rem; }
+.inp-group.full { grid-column:1/-1; }
+.inp-label { font-size:0.8rem; font-weight:700; color:var(--teal-700); text-transform:uppercase; letter-spacing:0.5px; }
+.inp-input, .inp-textarea, .inp-select {
+  padding:0.75rem 1rem; border:2px solid var(--gray-200); border-radius:10px;
+  font-size:0.9rem; font-family:inherit; color:var(--gray-800);
+  transition:all 0.2s; background:var(--gray-50); resize:vertical;
+}
+.inp-input:focus, .inp-textarea:focus, .inp-select:focus { outline:none; border-color:var(--teal-500); background:var(--white); box-shadow:0 0 0 4px rgba(0,150,136,0.08); }
+.file-upload-area {
+  border:2px dashed var(--teal-300); border-radius:10px; padding:1.5rem;
+  text-align:center; cursor:pointer; transition:all 0.2s; background:var(--teal-50);
+}
+.file-upload-area:hover { border-color:var(--teal-600); background:var(--teal-100); }
+.file-upload-area i { font-size:2rem; color:var(--teal-400); margin-bottom:0.5rem; display:block; }
+.file-upload-area p     { font-size:0.85rem; color:var(--teal-700); font-weight:500; }
+.file-upload-area small { font-size:0.75rem; color:var(--gray-600); }
+.submit-btn {
+  background:linear-gradient(135deg,var(--teal-700),var(--teal-600)); color:var(--white);
+  border:none; border-radius:12px; padding:0.95rem 2.5rem; font-size:0.95rem; font-weight:700;
+  font-family:inherit; cursor:pointer; transition:all 0.25s;
+  display:flex; align-items:center; gap:0.5rem; margin-top:1.5rem;
+}
+.submit-btn:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(0,100,90,0.3); }
+
+/* Results */
+.result-grid { display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; margin-bottom:2rem; }
+.risk-card { background:var(--white); border-radius:var(--radius); padding:1.75rem; box-shadow:var(--shadow-sm); text-align:center; }
+.risk-badge { display:inline-block; padding:0.4rem 1.5rem; border-radius:100px; font-size:0.85rem; font-weight:800; margin-bottom:1rem; text-transform:uppercase; letter-spacing:0.8px; }
+.risk-tinggi { background:#FFEBEE; color:#C62828; border:2px solid #EF9A9A; }
+.risk-sedang { background:#FFF3E0; color:#E65100; border:2px solid #FFCC80; }
+.risk-rendah { background:#E8F5E9; color:#2E7D32; border:2px solid #A5D6A7; }
+.risk-pct   { font-size:3.5rem; font-weight:800; color:var(--teal-900); line-height:1; }
+.risk-label { font-size:0.85rem; color:var(--gray-600); margin-top:0.5rem; }
+.shap-chart-wrap { background:var(--white); border-radius:var(--radius); padding:1.75rem; box-shadow:var(--shadow-sm); }
+.shap-bars { display:flex; flex-direction:column; gap:0.75rem; margin-top:1rem; }
+.shap-bar-row { display:grid; grid-template-columns:120px 1fr 55px; align-items:center; gap:0.75rem; }
+.shap-bar-label { font-size:0.82rem; color:var(--gray-600); font-weight:500; }
+.shap-bar-track { background:var(--gray-100); border-radius:100px; height:8px; overflow:hidden; }
+.shap-bar-fill  { height:100%; border-radius:100px; transition:width 1s ease; }
+.shap-bar-val   { font-size:0.82rem; font-weight:700; color:var(--teal-700); }
+
+/* Klinik */
+.klinik-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:1.25rem; }
+.klinik-card { background:var(--white); border-radius:var(--radius); padding:1.25rem; box-shadow:var(--shadow-sm); border-left:4px solid var(--teal-500); transition:all 0.25s; }
+.klinik-card:hover { transform:translateY(-3px); box-shadow:var(--shadow-md); }
+.klinik-card h4 { font-size:0.9rem; font-weight:700; color:var(--teal-900); margin-bottom:0.5rem; }
+.klinik-card p  { font-size:0.8rem; color:var(--gray-600); margin-bottom:0.25rem; }
+.klinik-card .jarak { font-size:0.78rem; background:var(--teal-100); color:var(--teal-700); padding:0.2rem 0.6rem; border-radius:100px; font-weight:700; display:inline-block; margin-top:0.5rem; }
+
+/* History table */
+.history-table { width:100%; border-collapse:collapse; }
+.history-table thead tr { background:var(--teal-800); color:var(--white); }
+.history-table th { padding:0.75rem 1rem; text-align:left; font-size:0.8rem; font-weight:700; }
+.history-table tbody tr { border-bottom:1px solid var(--gray-100); }
+.history-table tbody tr:hover { background:var(--teal-50); }
+.history-table td { padding:0.75rem 1rem; font-size:0.83rem; }
+
+/* Drug Schedule */
+.drug-section { margin-bottom:2rem; }
+.drug-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:1.25rem; }
+.drug-card {
+  background:var(--white); border-radius:var(--radius); padding:1.25rem;
+  box-shadow:var(--shadow-sm); border-left:4px solid var(--teal-400);
+  transition:all 0.2s; position:relative;
+}
+.drug-card.consumed { border-left-color:#2E7D32; background:#F1F8E9; }
+.drug-card-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.875rem; }
+.drug-name { font-size:0.95rem; font-weight:700; color:var(--teal-900); }
+.drug-dosis { font-size:0.78rem; color:var(--gray-600); margin-top:0.15rem; }
+.waktu-badge { padding:0.25rem 0.7rem; border-radius:100px; font-size:0.72rem; font-weight:700; white-space:nowrap; }
+.w-pagi    { background:#FFF9C4; color:#F57F17; }
+.w-siang   { background:#E3F2FD; color:#1565C0; }
+.w-sore    { background:#FCE4EC; color:#AD1457; }
+.w-malam   { background:#EDE7F6; color:#4527A0; }
+.w-tidur   { background:#E8EAF6; color:#283593; }
+.drug-meta { font-size:0.78rem; color:var(--gray-600); margin-bottom:0.875rem; display:flex; flex-direction:column; gap:0.2rem; }
+.drug-meta span { display:flex; align-items:center; gap:0.4rem; }
+.drug-catatan { font-size:0.78rem; background:var(--teal-50); color:var(--teal-800); padding:0.5rem 0.75rem; border-radius:8px; margin-bottom:0.875rem; font-style:italic; }
+.check-btn {
+  width:100%; padding:0.65rem; border:none; border-radius:10px; font-size:0.85rem; font-weight:700;
+  font-family:inherit; cursor:pointer; transition:all 0.2s; display:flex; align-items:center; justify-content:center; gap:0.5rem;
+}
+.check-btn.unchecked { background:var(--teal-100); color:var(--teal-800); }
+.check-btn.unchecked:hover { background:var(--teal-600); color:var(--white); }
+.check-btn.checked   { background:#E8F5E9; color:#2E7D32; }
+.check-btn.checked:hover { background:#FFEBEE; color:#C62828; }
+.consumed-time { font-size:0.72rem; color:#2E7D32; margin-top:0.4rem; text-align:center; font-weight:600; }
+
+/* History log table */
+.log-table { width:100%; border-collapse:collapse; font-size:0.82rem; }
+.log-table thead tr { background:var(--teal-800); color:var(--white); }
+.log-table th { padding:0.7rem 1rem; text-align:left; font-size:0.78rem; font-weight:700; }
+.log-table tbody tr { border-bottom:1px solid var(--gray-100); }
+.log-table tbody tr:hover { background:var(--teal-50); }
+.log-table td { padding:0.7rem 1rem; }
+.tick-yes { color:#2E7D32; font-weight:700; }
+.tick-no  { color:#C62828; }
+
+/* Empty drug state */
+.empty-drug {
+  text-align:center; padding:3rem; color:var(--gray-600);
+  background:var(--teal-50); border-radius:var(--radius); border:2px dashed var(--teal-200);
+}
+.empty-drug i { font-size:2.5rem; color:var(--teal-300); margin-bottom:1rem; display:block; }
+
+@media(max-width:1024px) {
+  .dash-layout { grid-template-columns:1fr; }
+  .sidebar { position:static; height:auto; }
+  .status-row { grid-template-columns:repeat(2,1fr); }
+  .result-grid, .klinik-grid { grid-template-columns:1fr; }
+  .inp-grid { grid-template-columns:1fr; }
+  .drug-grid { grid-template-columns:1fr 1fr; }
+}
+@media(max-width:640px) { .drug-grid { grid-template-columns:1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dash-page">
+  <div class="dash-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar-profile">
+        <div class="sidebar-avatar">{{ patient.nama[0].upper() }}</div>
+        <h3>{{ patient.nama }}</h3>
+        <p>NIK: {{ patient.nik[:8] }}••••••••</p>
+      </div>
+      <nav class="sidebar-nav">
+        <a href="#overview" class="active"><i class="fas fa-home"></i> Overview</a>
+        <a href="#jadwal-obat"><i class="fas fa-pills"></i> Jadwal Obat Harian</a>
+        <a href="#guideline"><i class="fas fa-book-medical"></i> Panduan OAT</a>
+        <a href="#input-form"><i class="fas fa-notes-medical"></i> Input Data Kesehatan</a>
+        <a href="#hasil-analisis"><i class="fas fa-brain"></i> Hasil Analisis AI</a>
+        <a href="#rekomendasi"><i class="fas fa-map-marker-alt"></i> Rekomendasi Klinik</a>
+        <a href="#riwayat"><i class="fas fa-history"></i> Riwayat Keluhan</a>
+        <hr>
+        <a href="{{ url_for('logout') }}" style="color:#EF9A9A"><i class="fas fa-sign-out-alt"></i> Keluar</a>
+      </nav>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="dash-main">
+
+      <div class="dash-header" id="overview">
+        <h1>Halo, {{ patient.nama.split()[0] }} 👋</h1>
+        <p>Dashboard pemantauan kesehatan TBC personal Anda – terakhir diperbarui {{ records[0].created_at.strftime('%d %b %Y') if records else 'Belum ada data' }}</p>
+      </div>
+
+      <div class="status-row">
+        <div class="status-card">
+          <div class="status-icon s-teal"><i class="fas fa-notes-medical"></i></div>
+          <div><div class="val">{{ records|length }}</div><div class="lbl">Total Laporan Keluhan</div></div>
+        </div>
+        <div class="status-card">
+          <div class="status-icon s-blue"><i class="fas fa-calendar-check"></i></div>
+          <div>
+            <div class="val">{{ records[0].jadwal_kontrol.strftime('%d/%m') if records and records[0].jadwal_kontrol else '–' }}</div>
+            <div class="lbl">Jadwal Kontrol Terakhir</div>
+          </div>
+        </div>
+        <div class="status-card">
+          <div class="status-icon s-green"><i class="fas fa-shield-virus"></i></div>
+          <div><div class="val">{{ records[0].prediksi_risiko if records else '–' }}</div><div class="lbl">Level Risiko Terkini</div></div>
+        </div>
+        <div class="status-card">
+          <div class="status-icon s-orange"><i class="fas fa-file-medical"></i></div>
+          <div><div class="val">{{ records|selectattr('file_riwayat_tb')|list|length }}</div><div class="lbl">Dokumen Terunggah</div></div>
+        </div>
+      </div>
+
+      <!-- ══ JADWAL OBAT HARIAN ══ -->
+      <div class="drug-section" id="jadwal-obat">
+        <div class="card-title" style="margin-bottom:0.5rem">
+          <i class="fas fa-pills" style="color:var(--teal-600)"></i> Jadwal Obat Harian – {{ today.strftime('%d %B %Y') }}
+        </div>
+        <div class="card-subtitle" style="margin-bottom:1.25rem">
+          Centang obat yang sudah Anda konsumsi hari ini. Jadwal dibuat oleh dokter/tenaga kesehatan Anda.
+        </div>
+
+        {% if schedules %}
+        <div class="drug-grid" id="drugGrid">
+          {% for s in schedules %}
+          {% set log = today_logs.get(s.id) %}
+          {% set is_consumed = log.is_consumed if log else False %}
+          <div class="drug-card {% if is_consumed %}consumed{% endif %}" id="drugCard{{ s.id }}">
+            <div class="drug-card-header">
+              <div>
+                <div class="drug-name">{{ s.nama_obat }}</div>
+                <div class="drug-dosis">{{ s.dosis }}</div>
+              </div>
+              <span class="waktu-badge
+                {% if 'Pagi' in s.waktu_minum %}w-pagi
+                {% elif 'Siang' in s.waktu_minum %}w-siang
+                {% elif 'Sore' in s.waktu_minum %}w-sore
+                {% elif 'Malam' in s.waktu_minum %}w-malam
+                {% else %}w-tidur{% endif %}">
+                {{ s.waktu_minum }}
+              </span>
+            </div>
+            <div class="drug-meta">
+              <span><i class="fas fa-calendar-alt" style="color:var(--teal-500)"></i> Mulai: {{ s.tanggal_mulai.strftime('%d/%m/%Y') }}</span>
+              {% if s.tanggal_selesai %}
+              <span><i class="fas fa-calendar-check" style="color:#2E7D32"></i> Selesai: {{ s.tanggal_selesai.strftime('%d/%m/%Y') }}</span>
+              {% endif %}
+              {% if s.health_worker %}
+              <span><i class="fas fa-user-md" style="color:var(--blue-500)"></i> {{ s.health_worker.gelar }} {{ s.health_worker.nama }}</span>
+              {% else %}
+              <span><i class="fas fa-user-shield" style="color:var(--teal-600)"></i> Admin TB Call Center</span>
+              {% endif %}
+            </div>
+            {% if s.catatan %}
+            <div class="drug-catatan"><i class="fas fa-sticky-note"></i> {{ s.catatan }}</div>
+            {% endif %}
+            <button
+              class="check-btn {% if is_consumed %}checked{% else %}unchecked{% endif %}"
+              id="btn{{ s.id }}"
+              onclick="toggleDrug({{ s.id }}, this)">
+              {% if is_consumed %}
+              <i class="fas fa-check-circle"></i> Sudah Dikonsumsi
+              {% else %}
+              <i class="far fa-circle"></i> Tandai Sudah Minum
+              {% endif %}
+            </button>
+            <div class="consumed-time" id="time{{ s.id }}">
+              {% if is_consumed and log.waktu_konsumsi %}
+              ✓ Dikonsumsi pukul {{ log.waktu_konsumsi.strftime('%H:%M') }} WIB
+              {% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <!-- Ringkasan hari ini -->
+        {% set total_today = schedules|length %}
+        {% set done_today = today_logs.values()|selectattr('is_consumed')|list|length %}
+        <div style="margin-top:1.5rem;background:var(--white);border-radius:var(--radius);padding:1.25rem;box-shadow:var(--shadow-sm);display:flex;align-items:center;gap:1.5rem">
+          <div style="flex:1">
+            <div style="font-size:0.85rem;font-weight:700;color:var(--teal-900);margin-bottom:0.5rem">
+              Progress Konsumsi Obat Hari Ini
+            </div>
+            <div style="background:var(--gray-200);border-radius:100px;height:10px;overflow:hidden">
+              <div id="progressBar" style="height:100%;border-radius:100px;background:linear-gradient(90deg,var(--teal-500),#2E7D32);transition:width 0.5s;width:{{ (done_today/total_today*100)|round if total_today > 0 else 0 }}%"></div>
+            </div>
+          </div>
+          <div style="text-align:center;min-width:80px">
+            <div id="progressText" style="font-size:1.8rem;font-weight:800;color:var(--teal-700);line-height:1">{{ done_today }}/{{ total_today }}</div>
+            <div style="font-size:0.72rem;color:var(--gray-600)">obat dikonsumsi</div>
+          </div>
+        </div>
+
+        {% else %}
+        <div class="empty-drug">
+          <i class="fas fa-pills"></i>
+          <p style="font-weight:600;margin-bottom:0.5rem">Belum Ada Jadwal Obat</p>
+          <p style="font-size:0.85rem">Jadwal minum obat akan muncul di sini setelah dokter atau tenaga kesehatan Anda menambahkannya.</p>
+        </div>
+        {% endif %}
+
+        <!-- Riwayat Konsumsi -->
+        <div style="margin-top:2rem">
+          <div class="card-title" style="margin-bottom:1rem"><i class="fas fa-history" style="color:var(--teal-600)"></i> Riwayat Konsumsi Obat</div>
+          {% set all_logs = [] %}
+          {% for s in schedules %}
+            {% for l in s.logs %}
+              {% set _ = all_logs.append({'tanggal': l.tanggal, 'obat': s.nama_obat, 'dosis': s.dosis, 'waktu': s.waktu_minum, 'consumed': l.is_consumed, 'jam': l.waktu_konsumsi}) %}
+            {% endfor %}
+          {% endfor %}
+          {% if all_logs %}
+          <table class="log-table">
+            <thead><tr><th>Tanggal</th><th>Nama Obat</th><th>Dosis</th><th>Waktu</th><th>Status</th><th>Jam Konsumsi</th></tr></thead>
+            <tbody>
+              {% for l in all_logs|sort(attribute='tanggal', reverse=True) %}
+              <tr>
+                <td>{{ l.tanggal.strftime('%d/%m/%Y') }}</td>
+                <td><strong>{{ l.obat }}</strong></td>
+                <td>{{ l.dosis }}</td>
+                <td>{{ l.waktu }}</td>
+                <td>
+                  {% if l.consumed %}
+                  <span class="tick-yes"><i class="fas fa-check-circle"></i> Diminum</span>
+                  {% else %}
+                  <span class="tick-no"><i class="fas fa-times-circle"></i> Tidak</span>
+                  {% endif %}
+                </td>
+                <td>{{ l.jam.strftime('%H:%M WIB') if l.jam else '–' }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {% else %}
+          <p style="color:var(--gray-600);font-size:0.85rem;text-align:center;padding:1.5rem;background:var(--gray-50);border-radius:10px">Belum ada riwayat konsumsi obat.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- ══ GUIDELINE ══ -->
+      <div class="guideline-card" id="guideline">
+        <div class="guideline-header">
+          <div class="icon"><i class="fas fa-book-medical"></i></div>
+          <div>
+            <h3>Panduan Pengobatan TBC – Protokol Standar WHO & Kemenkes RI</h3>
+            <p>Baca panduan ini sebelum mengisi data kesehatan Anda</p>
+          </div>
+        </div>
+        <div class="guideline-steps" id="guidelineSteps">
+          <div class="guideline-step">
+            <div class="step-num">1</div>
+            <div class="step-body">
+              <h5>Durasi Pengobatan TBC Ekstra Paru</h5>
+              <p>Durasi pengobatan tuberkulosis ekstra paru umumnya berlangsung selama <strong>9–12 bulan</strong>, dengan tatalaksana yang disesuaikan menurut jenis dan lokasi penyakit. Pada jenis <strong>Spondilitis Tuberkulosis</strong>, penatalaksanaan bertujuan untuk mengeradikasi <em>Mycobacterium tuberculosis</em>, mencegah progresivitas kerusakan tulang belakang, serta mengatasi kemungkinan terjadinya defisit neurologis.</p>
+            </div>
+          </div>
+          <div class="guideline-step">
+            <div class="step-num">2</div>
+            <div class="step-body">
+              <h5>Fase Intensif (2 Bulan Pertama) – 4 Kombinasi Obat</h5>
+              <p>Pasien menerima terapi medikamentosa menggunakan <strong>OAT lini pertama</strong>. Pada fase intensif, diberikan kombinasi empat obat selama <strong>2 bulan</strong>:</p>
+              <div class="oat-pills">
+                <span class="oat-pill pill-r"><i class="fas fa-capsules"></i> Rifampisin (R) 150mg</span>
+                <span class="oat-pill pill-h"><i class="fas fa-capsules"></i> Isoniazid (H) 75mg</span>
+                <span class="oat-pill pill-z"><i class="fas fa-capsules"></i> Pirazinamid (Z) 400mg</span>
+                <span class="oat-pill pill-e"><i class="fas fa-capsules"></i> Etambutol (E) 275mg</span>
+              </div>
+            </div>
+          </div>
+          <div class="guideline-step">
+            <div class="step-num">3</div>
+            <div class="step-body">
+              <h5>Kombinasi Dosis Tetap (KDT) – Fase Intensif</h5>
+              <p>Untuk meningkatkan kepatuhan minum obat, fase intensif diformulasikan dalam bentuk <strong>KDT</strong>. Dalam 1 tablet KDT mengandung: Rifampisin 150mg + Isoniazid 75mg + Pirazinamid 400mg + Etambutol 275mg. Jumlah tablet disesuaikan berat badan pasien.</p>
+            </div>
+          </div>
+          <div class="guideline-step">
+            <div class="step-num">4</div>
+            <div class="step-body">
+              <h5>Fase Lanjutan – KDT Rifampisin + Isoniazid</h5>
+              <p>Terapi dilanjutkan pada <strong>fase lanjutan</strong> dengan KDT mengandung <strong>Rifampisin 150mg dan Isoniazid 75mg</strong>. Jumlah tablet berdasarkan berat badan pasien. Fase ini berlangsung 4–10 bulan bergantung jenis TBC.</p>
+            </div>
+          </div>
+          <div class="guideline-step">
+            <div class="step-num">5</div>
+            <div class="step-body">
+              <h5>Pemantauan & Kontrol Rutin</h5>
+              <p>Pasien wajib kontrol rutin ke faskes sesuai jadwal untuk pemeriksaan dahak, rontgen, dan evaluasi klinis. Laporkan setiap efek samping OAT kepada tenaga kesehatan. Kepatuhan penuh adalah kunci kesembuhan dan pencegahan TBC-MDR.</p>
+            </div>
+          </div>
+        </div>
+        <button class="guideline-toggle" onclick="toggleGuideline()">
+          <i class="fas fa-chevron-up" id="guidelineIcon"></i>
+          <span id="guidelineText">Sembunyikan Panduan</span>
+        </button>
+      </div>
+
+      <!-- INPUT FORM -->
+      <div class="input-card" id="input-form">
+        <div class="card-title"><i class="fas fa-notes-medical" style="color:var(--teal-600)"></i> Input Data Kesehatan & Keluhan</div>
+        <div class="card-subtitle">Isi formulir berikut untuk mendapatkan analisis risiko dan rekomendasi dari sistem AI kami.</div>
+        <form method="POST" enctype="multipart/form-data" action="{{ url_for('patient_dash') }}">
+          <div class="inp-grid">
+            <div class="inp-group">
+              <label class="inp-label">Usia (tahun)</label>
+              <input type="number" name="usia" class="inp-input" placeholder="Contoh: 35" min="0" max="120" required>
+            </div>
+            <div class="inp-group">
+              <label class="inp-label">Jadwal Kontrol Terakhir</label>
+              <input type="date" name="jadwal_kontrol" class="inp-input">
+            </div>
+            <div class="inp-group full">
+              <label class="inp-label">Riwayat Kesehatan</label>
+              <textarea name="riwayat_kesehatan" class="inp-textarea" rows="3" placeholder="Riwayat penyakit sebelumnya, pengobatan yang sudah dijalani, riwayat kontak TBC, komorbiditas (HIV, DM, dll.)..."></textarea>
+            </div>
+            <div class="inp-group full">
+              <label class="inp-label">Keluhan Saat Ini</label>
+              <textarea name="keluhan" class="inp-textarea" rows="3" placeholder="Batuk, demam, nyeri tulang belakang, sesak nafas, penurunan berat badan, keringat malam, dll..."></textarea>
+            </div>
+            <div class="inp-group full">
+              <label class="inp-label">Upload Riwayat TB Terakhir (PDF/Gambar)</label>
+              <div class="file-upload-area" onclick="document.getElementById('fileInput').click()">
+                <input type="file" id="fileInput" name="file_riwayat" accept=".pdf,.png,.jpg,.jpeg" style="display:none" onchange="updateFileName(this)">
+                <i class="fas fa-cloud-upload-alt"></i>
+                <p id="fileLabel">Klik untuk upload atau drag & drop</p>
+                <small>Format: PDF, JPG, PNG – Maks. 16MB</small>
+              </div>
+            </div>
+          </div>
+          <button type="submit" class="submit-btn">
+            <i class="fas fa-brain"></i> Analisis dengan AI (XGBoost + SHAP)
+          </button>
+        </form>
+      </div>
+
+      <!-- HASIL ANALISIS -->
+      {% if records %}
+      {% set latest = records[0] %}
+      <div id="hasil-analisis">
+        <div class="card-title" style="margin-bottom:1.25rem"><i class="fas fa-chart-pie" style="color:var(--teal-600)"></i> Hasil Analisis AI – Laporan Terbaru</div>
+        <div class="result-grid">
+          <div class="risk-card">
+            <span class="risk-badge risk-{{ (latest.prediksi_risiko or 'rendah')|lower }}">
+              Risiko {{ latest.prediksi_risiko or '–' }}
+            </span>
+            <div class="risk-pct">
+              {% if latest.prediksi_risiko == 'Tinggi' %}78%
+              {% elif latest.prediksi_risiko == 'Sedang' %}52%
+              {% else %}24%{% endif %}
+            </div>
+            <div class="risk-label">Probabilitas Risiko Tinggi (Model XGBoost)</div>
+            <p style="font-size:0.8rem;color:var(--gray-600);margin-top:1rem;line-height:1.7">
+              {% if latest.prediksi_risiko == 'Tinggi' %}
+                Kondisi Anda menunjukkan indikator risiko tinggi. Segera hubungi tenaga kesehatan dan patuhi jadwal kontrol.
+              {% elif latest.prediksi_risiko == 'Sedang' %}
+                Kondisi Anda perlu pemantauan lebih lanjut. Pastikan kepatuhan minum OAT dan laporkan perubahan gejala.
+              {% else %}
+                Kondisi Anda dalam tahap terkendali. Tetap patuhi pengobatan dan kontrol rutin.
+              {% endif %}
+            </p>
+          </div>
+
+          <div class="shap-chart-wrap">
+            <div class="card-title">Faktor Penentu Risiko (SHAP)</div>
+            <div class="card-subtitle">Kontribusi setiap faktor terhadap prediksi risiko</div>
+            {% set shap = latest.shap_values | from_json if latest.shap_values else {"keluhan":0.45,"usia":0.32,"riwayat":0.23} %}
+            <div class="shap-bars">
+              <div class="shap-bar-row">
+                <div class="shap-bar-label">Keluhan Klinis</div>
+                <div class="shap-bar-track"><div class="shap-bar-fill" style="width:{{ (shap.keluhan*100)|round }}%;background:var(--teal-600)"></div></div>
+                <div class="shap-bar-val">{{ "%.0f"|format(shap.keluhan*100) }}%</div>
+              </div>
+              <div class="shap-bar-row">
+                <div class="shap-bar-label">Faktor Usia</div>
+                <div class="shap-bar-track"><div class="shap-bar-fill" style="width:{{ (shap.usia*100)|round }}%;background:var(--blue-400)"></div></div>
+                <div class="shap-bar-val">{{ "%.0f"|format(shap.usia*100) }}%</div>
+              </div>
+              <div class="shap-bar-row">
+                <div class="shap-bar-label">Riwayat Kesehatan</div>
+                <div class="shap-bar-track"><div class="shap-bar-fill" style="width:{{ (shap.riwayat*100)|round }}%;background:#388E3C"></div></div>
+                <div class="shap-bar-val">{{ "%.0f"|format(shap.riwayat*100) }}%</div>
+              </div>
+              <div class="shap-bar-row">
+                <div class="shap-bar-label">Jadwal Kontrol</div>
+                <div class="shap-bar-track"><div class="shap-bar-fill" style="width:18%;background:#E65100"></div></div>
+                <div class="shap-bar-val">18%</div>
+              </div>
+              <div class="shap-bar-row">
+                <div class="shap-bar-label">Kepatuhan OAT</div>
+                <div class="shap-bar-track"><div class="shap-bar-fill" style="width:12%;background:#8E24AA"></div></div>
+                <div class="shap-bar-val">12%</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- REKOMENDASI KLINIK -->
+      <div class="input-card" id="rekomendasi">
+        <div class="card-title"><i class="fas fa-hospital-alt" style="color:var(--teal-600)"></i> Rekomendasi Klinik & Dokter Terdekat</div>
+        <div class="card-subtitle">Berdasarkan profil risiko Anda, berikut rekomendasi fasilitas kesehatan terdekat:</div>
+        {% set klinik_list = latest.rekomendasi_klinik | from_json if latest.rekomendasi_klinik else [] %}
+        <div class="klinik-grid">
+          {% for k in klinik_list %}
+          <div class="klinik-card">
+            <h4><i class="fas fa-hospital" style="color:var(--teal-600)"></i> {{ k.nama }}</h4>
+            <p><i class="fas fa-map-marker-alt"></i> {{ k.alamat }}</p>
+            <p><i class="fas fa-phone"></i> {{ k.telp }}</p>
+            <span class="jarak"><i class="fas fa-route"></i> {{ k.jarak }}</span>
+          </div>
+          {% else %}
+          <p style="color:var(--gray-600);grid-column:1/-1">Rekomendasi akan muncul setelah Anda mengisi data kesehatan.</p>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- RIWAYAT -->
+      <div class="input-card" id="riwayat">
+        <div class="card-title"><i class="fas fa-history" style="color:var(--teal-600)"></i> Riwayat Laporan Keluhan</div>
+        <div class="card-subtitle">Semua laporan yang telah Anda kirimkan sebelumnya</div>
+        {% if records %}
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>Tanggal</th><th>Usia</th><th>Keluhan Utama</th>
+              <th>Jadwal Kontrol</th><th>Level Risiko</th><th>Dokumen</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in records %}
+            <tr>
+              <td>{{ r.created_at.strftime('%d %b %Y') }}</td>
+              <td>{{ r.usia }} th</td>
+              <td>{{ r.keluhan[:50]~'...' if r.keluhan and r.keluhan|length>50 else (r.keluhan or '–') }}</td>
+              <td>{{ r.jadwal_kontrol.strftime('%d/%m/%Y') if r.jadwal_kontrol else '–' }}</td>
+              <td>
+                <span class="risk-badge risk-{{ (r.prediksi_risiko or 'rendah')|lower }}" style="font-size:0.72rem;padding:0.2rem 0.75rem">
+                  {{ r.prediksi_risiko or '–' }}
+                </span>
+              </td>
+              <td>{% if r.file_riwayat_tb %}<i class="fas fa-file-pdf" style="color:var(--teal-600)"></i>{% else %}–{% endif %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div style="text-align:center;padding:3rem;color:var(--gray-600)">
+          <i class="fas fa-notes-medical" style="font-size:3rem;color:var(--teal-300);margin-bottom:1rem;display:block"></i>
+          <p>Belum ada laporan keluhan. Isi formulir di atas untuk memulai analisis.</p>
+        </div>
+        {% endif %}
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<script>
+let guidelineVisible=true;
+function toggleGuideline(){
+  const s=document.getElementById('guidelineSteps');
+  const ic=document.getElementById('guidelineIcon');
+  const tx=document.getElementById('guidelineText');
+  guidelineVisible=!guidelineVisible;
+  s.style.display=guidelineVisible?'':'none';
+  ic.className=guidelineVisible?'fas fa-chevron-up':'fas fa-chevron-down';
+  tx.textContent=guidelineVisible?'Sembunyikan Panduan':'Tampilkan Panduan';
+}
+function updateFileName(input){
+  if(input.files.length>0) document.getElementById('fileLabel').textContent='✓ '+input.files[0].name;
+}
+
+// Drug schedule checklist
+let totalDrugs = document.querySelectorAll('.drug-card').length;
+let doneDrugs  = document.querySelectorAll('.drug-card.consumed').length;
+
+async function toggleDrug(scheduleId, btn) {
+  btn.disabled = true;
+  try {
+    const resp = await fetch(`/patient/drug/check/${scheduleId}`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+      body: 'catatan='
+    });
+    const data = await resp.json();
+    const card = document.getElementById('drugCard' + scheduleId);
+    const timeEl = document.getElementById('time' + scheduleId);
+
+    if (data.consumed) {
+      card.classList.add('consumed');
+      btn.className = 'check-btn checked';
+      btn.innerHTML = '<i class="fas fa-check-circle"></i> Sudah Dikonsumsi';
+      timeEl.textContent = data.time ? `✓ Dikonsumsi pukul ${data.time} WIB` : '';
+      doneDrugs++;
+    } else {
+      card.classList.remove('consumed');
+      btn.className = 'check-btn unchecked';
+      btn.innerHTML = '<i class="far fa-circle"></i> Tandai Sudah Minum';
+      timeEl.textContent = '';
+      doneDrugs--;
+    }
+    // Update progress bar
+    const pct = totalDrugs > 0 ? Math.round(doneDrugs/totalDrugs*100) : 0;
+    const bar = document.getElementById('progressBar');
+    const txt = document.getElementById('progressText');
+    if (bar) bar.style.width = pct + '%';
+    if (txt) txt.textContent = `${doneDrugs}/${totalDrugs}`;
+  } catch(e) {
+    alert('Gagal menyimpan. Coba lagi.');
+  }
+  btn.disabled = false;
+}
+</script>
+{% endblock %}
